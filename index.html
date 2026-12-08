@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jalan N3: Okayama ke Fukuoka</title>
+<meta name="claude:search" content="Game RPG petualangan untuk belajar tata bahasa JLPT N3. Pemain berjalan dari Okayama ke Fukuoka, membaca gulungan jurus tiap hari lalu mengalahkan monster dengan menjawab soal isi rumpang dan susun kalimat. Ada level, combo, gacha kartu rekan, toko, koleksi monster, misi harian, streak, dan dungeon balas dendam. Dibuat untuk tablet layar sentuh dalam mode landscape.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-screen="map">
+<nav class="nav" aria-label="Menu">
+  <button data-go="map"><b>地</b><span>Peta</span></button>
+  <button data-go="review"><b>復</b><span>Ulangan</span></button>
+  <button data-go="revenge"><b>仇</b><span>Dendam</span></button>
+  <button data-go="gacha"><b>籤</b><span>Gacha</span></button>
+  <button data-go="cards"><b>友</b><span>Rekan</span></button>
+  <button data-go="shop"><b>店</b><span>Toko</span></button>
+  <button data-go="collection"><b>録</b><span>Koleksi</span></button>
+  <button data-go="missions"><b>務</b><span>Misi</span><i></i></button>
+  <button data-go="settings"><b>設</b><span>Atur</span></button>
+</nav>
+<main>
+  <header id="top" class="top"></header>
+  <section id="map" class="screen"></section>
+  <section id="scroll" class="screen" hidden></section>
+  <section id="battle" class="screen" hidden></section>
+  <section id="result" class="screen" hidden></section>
+  <section id="review" class="screen" hidden></section>
+  <section id="revenge" class="screen" hidden></section>
+  <section id="gacha" class="screen" hidden></section>
+  <section id="cards" class="screen" hidden></section>
+  <section id="shop" class="screen" hidden></section>
+  <section id="collection" class="screen" hidden></section>
+  <section id="missions" class="screen" hidden></section>
+  <section id="settings" class="screen" hidden></section>
+</main>
+<div id="modal" class="modal" hidden></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div class="rotate">Putar tablet ke posisi mendatar (landscape) untuk pengalaman terbaik.</div>
+
+<!-- Materi buku (tambah minggu baru di sini) -->
+<script src="js/data/week1.js"></script>
+<!-- Dunia, monster, kartu, toko -->
+<script src="js/data/world.js"></script>
+<script src="js/art.js"></script>
+<script src="js/core.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/screens.js"></script>
+<script>G.boot();</script>
+</body>
+</html>
