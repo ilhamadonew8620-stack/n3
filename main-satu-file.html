@@ -1,0 +1,2240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jalan N3: Okayama ke Fukuoka</title>
+<meta name="claude:search" content="Game RPG petualangan untuk belajar tata bahasa JLPT N3. Pemain berjalan dari Okayama ke Fukuoka, membaca gulungan jurus tiap hari lalu mengalahkan monster dengan menjawab soal isi rumpang dan susun kalimat. Ada level, combo, gacha kartu rekan, toko, koleksi monster, misi harian, streak, dan dungeon balas dendam. Dibuat untuk tablet layar sentuh dalam mode landscape.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ceria, seperti game petualangan santai di tablet
+   IDEA: buku jalan pengembara + gulungan jurus ninja; peta rute Sanyō sepanjang Laut Seto
+   PICTURE: arena battle bergambar (langit, gunung, kastil, kanal), monster SVG lucu
+   COLOUR and TYPE: laut Seto hijau-biru tua, persik Okayama, kuning kibidango; Dela Gothic One + M PLUS Rounded 1c
+   LAYOUT: rel menu kiri, bar status atas; battle: arena kiri, soal kanan */
+:root{
+  --sea:#0b5d66;--sea2:#0e7c86;--seaD:#073c44;--peach:#ff7a6b;--peachL:#ffd5cc;--gold:#ffd23f;
+  --paper:#fffdf8;--ink:#1d2433;--mute:#5b6577;--line:#e6e0d4;--ok:#1e9e5a;--ng:#d8394a;
+  --r:18px;--shadow:0 6px 0 rgba(0,0,0,.12);
+  color-scheme:light;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sea);color:var(--ink);font:17px/1.55 'M PLUS Rounded 1c','Hiragino Maru Gothic ProN',system-ui,sans-serif;
+  display:grid;grid-template-columns:96px 1fr;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+h2,h3{font-family:'Dela Gothic One','M PLUS Rounded 1c',sans-serif;font-weight:400;line-height:1.15;margin:.2em 0 .4em}
+h2{font-size:30px}h3{font-size:21px}
+rt{font-size:.5em;color:inherit;opacity:.85}
+body.nofuri rt{visibility:hidden}
+[hidden]{display:none!important}
+
+/* ---------- menu kiri ---------- */
+.nav{background:var(--seaD);display:flex;flex-direction:column;gap:4px;padding:10px 8px;overflow-y:auto;padding-left:max(8px,env(safe-area-inset-left))}
+.nav button{position:relative;border:0;background:transparent;color:#cfe7ea;border-radius:16px;padding:8px 0 6px;display:flex;flex-direction:column;align-items:center;min-height:64px}
+.nav button b{font-family:'Dela Gothic One',sans-serif;font-weight:400;font-size:26px;line-height:1.1}
+.nav button span{font-size:13px}
+.nav button.on{background:var(--gold);color:var(--ink)}
+.nav button i{position:absolute;top:4px;right:10px;background:var(--peach);color:#fff;font-style:normal;font-size:12px;border-radius:9px;min-width:18px;padding:0 4px}
+.nav button i:empty{display:none}
+body[data-screen=battle] .nav,body[data-screen=battle] .top,body[data-screen=scroll] .nav{display:none}
+body[data-screen=battle],body[data-screen=scroll]{grid-template-columns:1fr}
+
+main{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+.screen{flex:1;overflow-y:auto;padding:18px clamp(14px,2.5vw,32px) 28px;-webkit-overflow-scrolling:touch}
+
+/* ---------- bar atas ---------- */
+.top{display:flex;gap:10px;align-items:center;padding:10px clamp(14px,2.5vw,32px);background:var(--sea2);color:#fff;flex-wrap:wrap}
+.me{display:flex;gap:10px;align-items:center;margin-right:auto}
+.me>div:last-child{display:grid;grid-template-columns:auto auto;column-gap:8px;align-items:center}
+.me b{font-size:18px}.me span{background:var(--gold);color:var(--ink);border-radius:8px;padding:0 8px;font-weight:800;font-size:14px}
+.ava{width:52px;height:52px;background:#fff3;border-radius:50%;overflow:hidden}
+.ava svg{width:100%;height:100%}
+.pill{background:#0004;border-radius:14px;padding:4px 14px;display:grid;line-height:1.2;min-width:84px}
+.pill small{font-size:12px;opacity:.85}.pill b{font-size:18px}
+.pill.coin b{color:var(--gold)}.pill.sync b{color:#9cf0b8}
+.bar{height:10px;background:#0003;border-radius:6px;overflow:hidden;grid-column:1/-1}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:6px;transition:width .4s}
+.bar.xp{width:130px;margin-top:3px}.bar.day i{background:#9cf0b8}
+
+/* ---------- tombol umum ---------- */
+.btn{border:0;background:var(--sea2);color:#fff;border-radius:14px;padding:10px 20px;min-height:52px;font-weight:800;box-shadow:var(--shadow);transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.btn.big{font-size:19px;min-height:60px;padding:12px 26px}
+.btn small{display:block;font-weight:400;font-size:13px;opacity:.9}
+.btn.gold{background:var(--gold);color:var(--ink)}.btn.red{background:var(--ng)}
+.btn.ghost{background:#fff;color:var(--sea);border:2px solid var(--sea2)}
+.btn.ghost.red{color:var(--ng);border-color:var(--ng)}
+.btn.small{min-height:40px;padding:6px 12px;font-size:14px}
+.btn:disabled{opacity:.45;box-shadow:none}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.col{display:flex;flex-direction:column;gap:10px}
+.panel{background:var(--paper);border-radius:var(--r);padding:clamp(16px,2.5vw,30px);max-width:1180px;margin:0 auto}
+.panel>p{max-width:70ch}
+.empty{color:var(--mute);background:#f3efe6;border-radius:12px;padding:14px}
+.tabs{display:flex;gap:8px;margin:8px 0 16px;flex-wrap:wrap}
+.tabs button{border:2px solid var(--sea2);background:#fff;color:var(--sea);border-radius:12px;padding:8px 18px;min-height:48px;font-weight:800}
+.tabs button.on{background:var(--sea2);color:#fff}
+
+/* ---------- peta ---------- */
+.regions{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.rtab{flex:none;scroll-snap-align:start;border:0;border-radius:14px;padding:8px 16px;background:#ffffff22;color:#fff;text-align:left;min-height:58px;border-bottom:6px solid var(--rc)}
+.rtab small{display:block;font-size:12px;opacity:.8}.rtab b{font-size:17px}
+.rtab.on{background:#fff;color:var(--ink)}
+.rtab.lock{opacity:.6}
+.maphead{color:#fff;margin:12px 0 6px}
+.maphead h2{font-size:34px;margin:0}.maphead h2 span{font-family:'M PLUS Rounded 1c';font-size:17px;opacity:.85}
+.maphead p{margin:0;opacity:.8;font-size:15px}
+.route{position:relative;height:clamp(300px,52vh,460px);background:linear-gradient(#cfeef5,#f4fbf2);border-radius:var(--r);overflow:hidden;box-shadow:inset 0 -10px 0 #0001}
+.routebg{position:absolute;inset:0;width:100%;height:100%}
+.node{position:absolute;transform:translate(-50%,-50%);border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:86px}
+.node .dot{width:64px;height:64px;border-radius:50%;background:#fff;border:5px solid var(--sea2);display:grid;place-items:center;font:28px 'Dela Gothic One';color:var(--sea);box-shadow:var(--shadow)}
+.node b{background:#fff;border-radius:10px;padding:0 10px;font-size:15px;box-shadow:0 2px 0 #0001}
+.node small{font-size:13px;color:#a26a00;font-weight:800;background:#fffd;border-radius:8px;padding:0 6px}
+.node.done .dot{background:var(--sea2);color:#fff}
+.node.next .dot{border-color:var(--peach);animation:pulse 1.4s infinite}
+.node.boss .dot{width:78px;height:78px;background:#3a1010;color:var(--gold);border-color:var(--gold)}
+.node:disabled{opacity:.55}.node:disabled .dot{border-color:#9aa;color:#9aa;background:#eee}
+@keyframes pulse{50%{box-shadow:0 0 0 12px #ff7a6b44}}
+.route.locked{display:grid;place-items:center;background:repeating-linear-gradient(135deg,#dfe9ea 0 18px,#d3dfe0 18px 36px)}
+.lockmsg{background:var(--paper);border-radius:var(--r);padding:20px 26px;max-width:640px;text-align:center}
+.lockmsg b{font-size:20px}
+.places{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.places span{background:#eef4f4;border-radius:8px;padding:2px 10px}
+.mons{color:var(--mute)}
+.todaycards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.tcard{border:0;text-align:left;background:var(--paper);border-radius:var(--r);padding:14px 18px;min-height:84px;border-left:10px solid var(--sea2);box-shadow:var(--shadow)}
+.tcard b{display:block;font-size:19px}.tcard span{color:var(--mute);font-size:15px}
+.tcard.red{border-color:var(--ng)}.tcard.gold{border-color:var(--gold)}
+
+/* ---------- modal ---------- */
+.modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:50;padding:16px}
+.mbox{background:var(--paper);border-radius:22px;padding:24px;max-width:780px;width:100%;max-height:92vh;overflow-y:auto;animation:pop .25s}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+.stinfo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px}
+.stpic{position:relative;border-radius:16px;overflow:hidden;min-height:220px}
+.stpic .scene{position:absolute;inset:0;width:100%;height:100%}
+.stmon{position:absolute;right:6%;bottom:4%;width:56%}
+.event{text-align:center}.event .sprite{width:140px}
+.intro{display:grid;grid-template-columns:160px 1fr;gap:20px;align-items:center}
+.intro>div:only-child{grid-column:1/-1;text-align:center}
+.gift{background:#fff5cc;border-radius:12px;padding:10px 14px}
+textarea.code{width:100%;min-height:120px;font:14px/1.4 monospace;border:2px solid var(--line);border-radius:12px;padding:10px;user-select:text}
+.field{display:grid;gap:6px;font-weight:800;max-width:420px}
+.field input{font:inherit;font-size:18px;padding:10px 14px;border:2px solid var(--line);border-radius:12px;min-height:52px;user-select:text}
+
+/* ---------- gulungan jurus ---------- */
+#scroll{background:var(--seaD)}
+.scrollwrap{max-width:1100px;margin:0 auto}
+.rod{height:22px;background:linear-gradient(#8a5a2b,#c79052 45%,#6b4426);border-radius:12px;margin:0 -10px}
+.paper{background:#fffaf0;background-image:linear-gradient(#0000 96%,#efe4cc 96%);background-size:100% 34px;padding:22px clamp(18px,4vw,48px)}
+.paper>small{color:var(--peach);font-weight:800}
+.paper h2{font-size:40px;margin:.1em 0}.paper .sub{color:var(--mute);margin-top:0}
+.pats{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.pat{background:#fff;border-radius:16px;padding:14px 18px;border:2px solid #f1e3c4}
+.phead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}
+.phead em{font-style:normal;background:var(--peach);color:#fff;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;font-weight:800;flex:none}
+.phead b{font-size:24px;font-family:'Dela Gothic One',sans-serif;font-weight:400}
+.phead span{color:var(--sea);font-weight:800}
+.pat p{margin:.35em 0}
+.pat code{font-family:inherit;background:#eef7f7;border-radius:8px;padding:2px 8px;color:var(--seaD);font-weight:700;display:inline-block}
+.pat .ex{font-size:20px;background:#fff7e0;border-radius:10px;padding:8px 12px;margin-top:8px;line-height:2}
+.pat .exid{color:var(--mute);font-size:15px}
+.pats.mini{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.pats.mini .pat{display:grid;gap:2px}.pats.mini b{font-size:20px}
+
+/* ---------- battle ---------- */
+#battle{display:grid;grid-template-columns:minmax(0,44fr) minmax(0,56fr);padding:0;overflow:hidden;background:var(--seaD)}
+.arena{position:relative;overflow:hidden;min-height:300px}
+.arena .scene{position:absolute;inset:0;width:100%;height:100%}
+.arena.flash::after{content:'';position:absolute;inset:0;background:#fff;animation:flash .35s forwards;pointer-events:none}
+@keyframes flash{from{opacity:.8}to{opacity:0}}
+.fighter{position:absolute;width:44%;max-width:280px;transition:transform .2s}
+.fighter .sprite{width:100%;height:auto;display:block;filter:drop-shadow(0 4px 0 #0002)}
+.fighter.enemy{right:5%;top:18%;animation:bob 2.4s ease-in-out infinite}
+.fighter.enemy.boss{width:56%;max-width:340px;top:12%}
+.fighter.hero{left:4%;bottom:6%;width:38%}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.fighter.appear{animation:appear .8s cubic-bezier(.3,1.6,.5,1)}
+@keyframes appear{0%{transform:scale(0) rotate(-20deg);opacity:0}100%{transform:none;opacity:1}}
+.fighter.hit{animation:hit .45s}
+@keyframes hit{20%{transform:translateX(12px);filter:brightness(2.2)}40%{transform:translateX(-10px)}60%{transform:translateX(6px);filter:brightness(1.6)}}
+.fighter.lunge{animation:lunge .45s}
+@keyframes lunge{40%{transform:translate(40%,-14%) rotate(8deg)}}
+.fighter.lunge-l{animation:lungel .45s}
+@keyframes lungel{40%{transform:translate(-30%,14%) rotate(-8deg)}}
+.fighter.dead{animation:dead .9s forwards}
+@keyframes dead{to{transform:translateY(30px) scale(.3) rotate(30deg);opacity:0}}
+.fighter.revive{animation:revive .9s}
+@keyframes revive{0%{transform:scale(.4);opacity:.3}60%{transform:scale(1.2)}}
+.hud{position:absolute;background:#fffe;border-radius:14px;padding:6px 12px;min-width:46%;box-shadow:var(--shadow)}
+.hud b{font-size:16px}.hud small{display:block;font-size:13px;color:var(--mute);line-height:1.3}
+.hud .bar{height:14px;background:#e9e3d8;margin:4px 0}
+.hud-enemy{top:10px;right:10px;max-width:62%}.hud-enemy .bar i{background:var(--ng)}
+.hud-hero{left:10px;bottom:10px;min-width:40%}.hud-hero .bar i{background:var(--ok)}
+.bubble{position:absolute;right:3%;top:76px;background:#fff;border-radius:16px;padding:6px 12px;max-width:52%;opacity:0;z-index:3;box-shadow:var(--shadow);font-size:17px;font-weight:800}
+.bubble small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.bubble.show{animation:bubble 3.2s forwards}
+@keyframes bubble{0%{opacity:0;transform:scale(.6)}8%,80%{opacity:1;transform:none}100%{opacity:0}}
+.combo{position:absolute;left:12px;top:12px;color:#fff;font:22px 'Dela Gothic One';text-shadow:0 3px 0 #0006}
+.combo b{font-size:44px;color:var(--gold)}
+#fx{position:absolute;inset:0;pointer-events:none}
+.dmg{position:absolute;right:22%;top:30%;font:34px 'Dela Gothic One';color:#fff;text-shadow:0 3px 0 #000a,0 0 8px #000;animation:dmg 1.1s forwards}
+.dmg.crit{color:var(--gold);font-size:42px}
+.dmg.onhero{left:16%;right:auto;top:52%}.dmg.hurt{color:#ff6b7a}.dmg.heal{color:#9cf0b8}
+@keyframes dmg{0%{transform:scale(.5);opacity:0}15%{transform:scale(1.2);opacity:1}100%{transform:translateY(-70px);opacity:0}}
+.qpanel{position:relative;background:var(--paper);display:flex;flex-direction:column;padding:14px clamp(14px,2vw,26px);overflow:hidden}
+.qtop{display:flex;gap:10px;align-items:center}
+.qcount{font-weight:800;color:var(--sea);font-size:15px;white-space:nowrap}
+.timer{flex:1;height:14px;background:#e9e3d8;border-radius:8px;overflow:hidden}
+.timer i{display:block;height:100%;width:100%;background:var(--sea2);transition:width .1s linear}
+.timer i.low{background:var(--ng)}
+.chip{border:2px solid var(--sea2);background:#fff;color:var(--sea);border-radius:12px;min-width:52px;min-height:48px;font-weight:800;font-size:20px}
+.qbody{position:relative;flex:1;overflow-y:auto;padding:8px 2px}
+.qtag{display:flex;justify-content:space-between;gap:10px;color:var(--peach);font-weight:800;font-size:15px}
+.qtag span{color:var(--mute);font-weight:400}
+.qtext{font-size:clamp(20px,2.3vw,27px);line-height:2.1;margin:8px 0 12px}
+.qtext.small{font-size:17px;line-height:1.5}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opt,.tile{display:flex;gap:10px;align-items:center;text-align:left;border:3px solid var(--line);background:#fff;border-radius:16px;min-height:66px;padding:8px 14px;font-size:clamp(19px,2vw,23px);line-height:1.8;box-shadow:0 4px 0 var(--line)}
+.opt span,.tile span{flex:none;width:30px;height:30px;border-radius:50%;background:#eef4f4;display:grid;place-items:center;font-size:15px;font-weight:800;color:var(--sea);line-height:1}
+.opt:active,.tile:active{transform:translateY(3px);box-shadow:none}
+.opt.right{border-color:var(--ok);background:#e3f7ea}.opt.wrong{border-color:var(--ng);background:#fde7ea}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.tile:disabled{opacity:.3}
+.qtext.order{line-height:2.4}
+.slot{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;min-width:92px;min-height:52px;border:0;border-bottom:4px solid var(--sea2);background:#eef7f7;border-radius:10px 10px 0 0;margin:2px 3px;padding:0 8px;font-size:inherit;line-height:1.6}
+.slot.star{border-bottom-color:var(--peach);color:var(--peach)}
+.slot.full{background:#fff4cf}
+.hintline{color:var(--mute);font-size:14px;margin:0 0 8px}
+.hintbox{margin-top:12px;background:#fff4cf;border-radius:12px;padding:10px 14px}
+.passage{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 16px;font-size:clamp(17px,1.8vw,20px);line-height:2.2;max-height:42vh;overflow-y:auto}
+mark.blank{background:#eef4f4;border-radius:6px;padding:0 10px;font-weight:800;color:var(--sea)}
+mark.blank.cur{background:var(--peach);color:#fff}
+mark.blank.done{background:#e3f7ea;color:var(--ink);font-weight:400}
+.popup{position:absolute;z-index:5;width:min(300px,70%);border:0;text-align:left;background:#fff;border-radius:16px;padding:10px 14px;box-shadow:0 10px 30px #0005;border-left:8px solid #2f8fe0;animation:pop .2s}
+.popup b{display:block;color:#2f8fe0}.popup small{display:block;color:var(--mute);font-size:12px}
+.tools{display:flex;gap:8px;padding-top:10px;flex-wrap:wrap}
+.skill{position:relative;flex:1 1 90px;border:0;background:var(--seaD);color:#fff;border-radius:14px;min-height:62px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.skill b{font-size:17px}.skill span{font-size:12px;opacity:.85}
+.skill em{position:absolute;top:-6px;right:-4px;background:var(--gold);color:var(--ink);font-style:normal;font-weight:800;border-radius:10px;min-width:24px;font-size:14px}
+.skill.item{background:#7a4a2a}
+.skill:disabled{opacity:.4}
+.feedback{position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:8px solid var(--ok);padding:14px clamp(14px,2vw,26px) 16px;box-shadow:0 -10px 30px #0003;animation:up .25s;max-height:88%;overflow-y:auto;z-index:6}
+.feedback.bad{border-color:var(--ng)}
+@keyframes up{from{transform:translateY(40%);opacity:0}}
+.fbhead{font:24px 'Dela Gothic One';color:var(--ok)}.bad .fbhead{color:var(--ng)}
+.fbhead small{display:block;font:15px 'M PLUS Rounded 1c';color:var(--ink);font-weight:800}
+.fbans{font-size:20px;line-height:2;margin:4px 0}.fbans span{font-size:14px;color:var(--mute)}
+.fbans u{text-decoration-color:var(--peach);text-decoration-thickness:3px}
+.fbexp{margin:4px 0 10px;max-width:70ch}
+.fbfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fbfoot small{color:var(--mute);margin-right:auto}
+
+/* ---------- hasil ---------- */
+#result{display:grid;place-items:center}
+.resultcard{background:var(--paper);border-radius:24px;padding:26px 30px;max-width:720px;width:100%;text-align:center;animation:pop .3s}
+.resultcard h2{font-size:38px;color:var(--sea)}.resultcard.lose h2{color:var(--ng)}
+.stars{font-size:56px;color:#ddd;letter-spacing:6px}.stars .on{color:var(--gold);text-shadow:0 3px 0 #c99a00}
+.rewards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+.rewards div{background:#f3efe6;border-radius:14px;padding:8px}.rewards small{display:block;color:var(--mute);font-size:13px}.rewards b{font-size:24px}
+.lvup{font:26px 'Dela Gothic One';color:var(--peach);animation:pulse 1.2s infinite}
+.today{color:var(--sea);font-weight:800}
+.resultcard .row{justify-content:center}
+
+/* ---------- ulangan & dungeon ---------- */
+.plist,.wlist,.alist,.mlist{list-style:none;padding:0;display:grid;gap:8px}
+.plist li{background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px 14px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.plist b{font-size:19px}.plist small{margin-left:auto;color:var(--mute)}
+.wlist li{background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px 14px;line-height:1.9}
+.wlist small{display:block;color:var(--mute);line-height:1.3}
+.dungeon{background:linear-gradient(#2a2550,#3e3570);color:#fff}
+.dungeon .empty{background:#fff2;color:#fff}.dungeon .wlist li{background:#fff1;border-color:#fff3}.dungeon .wlist small{color:#c9c3ee}
+.dghost{width:130px;float:right;animation:bob 2.4s infinite}
+
+/* ---------- gacha ---------- */
+.gacha{text-align:center;background:linear-gradient(#fff6e6,var(--paper))}
+.gacha .row{justify-content:center}
+.shrine{height:110px;position:relative;width:200px;margin:0 auto}
+.torii{position:absolute;inset:10px 10px 0;border-top:16px solid #d8392b;border-radius:6px}
+.torii::before,.torii::after{content:'';position:absolute;top:20px;width:14px;bottom:0;background:#d8392b}
+.torii::before{left:22px}.torii::after{right:22px}
+.bell{position:absolute;left:50%;top:36px;transform:translateX(-50%);width:56px;height:56px;border-radius:50%;background:var(--gold);font:28px 'Dela Gothic One';display:grid;place-items:center}
+.rates{color:var(--mute);font-size:15px}
+.gout{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin-top:16px}
+.gcard{animation:flip .5s backwards;display:grid;justify-items:center}
+.gcard svg{width:100%;max-width:130px}.gcard small{color:var(--mute);font-size:13px}
+.gcard.rSSR svg{filter:drop-shadow(0 0 14px #ffb000)}.gcard.rSR svg{filter:drop-shadow(0 0 10px #b35cff)}
+@keyframes flip{from{transform:rotateY(90deg) scale(.6);opacity:0}}
+
+/* ---------- kartu ---------- */
+.party{display:grid;grid-template-columns:repeat(3,minmax(0,140px));gap:12px;margin:10px 0 20px}
+.pslot{background:#f3efe6;border-radius:14px;padding:8px;text-align:center;min-height:120px;display:grid;place-items:center}
+.pslot svg{width:100%}.pslot b{font-size:14px}.pslot span{color:var(--mute)}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+.ccard{border:0;background:#fff;border-radius:14px;padding:8px;display:grid;justify-items:center;gap:2px;box-shadow:var(--shadow)}
+.ccard svg{width:100%}.ccard b{font-size:14px;line-height:1.2}.ccard small{color:var(--mute);font-size:12px}
+.ccard.inparty{outline:4px solid var(--gold)}
+.ccard.unknown{background:#e9e4da;box-shadow:none}
+.cq{width:100%;aspect-ratio:3/4;border-radius:12px;background:#d7d0c3;display:grid;place-items:center;font:40px 'Dela Gothic One';color:#fff}
+.cdetail{display:grid;grid-template-columns:180px 1fr;gap:20px}
+
+/* ---------- toko ---------- */
+.shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.sitem{background:#fff;border-radius:16px;padding:12px;display:grid;justify-items:center;text-align:center;gap:4px;border:2px solid var(--line)}
+.sitem svg{width:120px;height:120px}.sitem p{margin:0;color:var(--mute);font-size:14px}.sitem small{color:var(--mute)}
+.itemglyph{width:100px;height:100px;border-radius:50%;background:var(--peachL);display:grid;place-items:center;font:44px 'Dela Gothic One';color:var(--sea)}
+
+/* ---------- koleksi ---------- */
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.mcard{background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px;text-align:center}
+.mcard svg{width:110px;height:110px}.mcard p{margin:2px 0;font-size:15px}.mcard .tr{color:var(--mute);font-size:13px}.mcard .ab{font-size:13px;color:var(--peach)}
+.mcard small{display:block;color:var(--mute)}
+.mcard.unknown .sil svg{filter:brightness(0);opacity:.25}.mcard.unknown .cq{aspect-ratio:1;width:110px;margin:0 auto}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.souv{background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px;text-align:center}
+.souv p{font-size:13px;color:var(--mute);margin:4px 0 0}.souv small{display:block;color:var(--sea)}
+.sglyph{width:76px;height:76px;margin:0 auto 6px;border-radius:50%;background:var(--peachL);display:grid;place-items:center;font:22px 'Dela Gothic One';color:var(--sea)}
+.souv.unknown{opacity:.6}
+.alist li{background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;opacity:.7}
+.alist li.got{opacity:1;border-color:var(--gold);background:#fffbe6}
+.alist span{color:var(--mute);font-size:14px;grid-column:1}.alist small{grid-row:1/3;grid-column:2;align-self:center;font-weight:800;color:var(--sea)}
+
+/* ---------- misi ---------- */
+.streakbox{display:grid;grid-template-columns:auto auto 1fr;gap:16px;align-items:center;background:#fff4e6;border-radius:16px;padding:12px 18px}
+.streakbox b{font:28px 'Dela Gothic One';color:var(--peach)}.streakbox small{display:block;color:var(--mute)}.streakbox p{margin:0;font-size:15px}
+.mlist li{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center}
+.mlist .bar{background:#e9e3d8;margin:6px 0 0}.mlist small{color:var(--mute)}
+.login{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.lday{background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px;text-align:center;font-size:14px}
+.lday small{display:block;color:var(--mute)}.lday.got{background:var(--sea2);color:#fff;border-color:var(--sea2)}.lday.got small{color:#fffc}
+
+/* ---------- pesan ---------- */
+.toasts{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:80;display:grid;gap:8px;pointer-events:none;width:min(560px,92vw)}
+.toast{background:var(--ink);color:#fff;border-radius:14px;padding:10px 18px;font-weight:800;text-align:center;animation:pop .25s;transition:opacity .5s}
+.toast.out{opacity:0}
+.rotate{display:none}
+
+/* ---------- layar sempit / potret ---------- */
+@media (max-width:900px){
+  .todaycards{grid-template-columns:1fr}
+  .stinfo,.intro,.cdetail{grid-template-columns:1fr}
+  .intro svg{width:120px;margin:0 auto}
+}
+@media (orientation:portrait) and (max-width:1000px){
+  body{grid-template-columns:1fr;grid-template-rows:1fr auto}
+  .nav{flex-direction:row;order:2;overflow-x:auto;padding:6px}
+  .nav button{flex:none;min-width:70px}
+  main{height:auto;min-height:0}
+  #battle{grid-template-columns:1fr;grid-template-rows:38vh 1fr}
+  .rotate{display:block;position:fixed;top:0;left:0;right:0;background:var(--gold);color:var(--ink);text-align:center;font-size:13px;padding:2px;z-index:90;pointer-events:none}
+  body[data-screen=battle] .rotate{display:none}
+}
+@media (max-width:600px){
+  .opts,.tiles{grid-template-columns:1fr}
+  .rewards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .node{min-width:60px}.node .dot{width:46px;height:46px;font-size:20px}.node b{font-size:12px}.node small{display:none}
+  .login{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .streakbox{grid-template-columns:1fr 1fr}.streakbox p{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+
+</style>
+</head>
+<body data-screen="map">
+<nav class="nav" aria-label="Menu">
+  <button data-go="map"><b>地</b><span>Peta</span></button>
+  <button data-go="review"><b>復</b><span>Ulangan</span></button>
+  <button data-go="revenge"><b>仇</b><span>Dendam</span></button>
+  <button data-go="gacha"><b>籤</b><span>Gacha</span></button>
+  <button data-go="cards"><b>友</b><span>Rekan</span></button>
+  <button data-go="shop"><b>店</b><span>Toko</span></button>
+  <button data-go="collection"><b>録</b><span>Koleksi</span></button>
+  <button data-go="missions"><b>務</b><span>Misi</span><i></i></button>
+  <button data-go="settings"><b>設</b><span>Atur</span></button>
+</nav>
+<main>
+  <header id="top" class="top"></header>
+  <section id="map" class="screen"></section>
+  <section id="scroll" class="screen" hidden></section>
+  <section id="battle" class="screen" hidden></section>
+  <section id="result" class="screen" hidden></section>
+  <section id="review" class="screen" hidden></section>
+  <section id="revenge" class="screen" hidden></section>
+  <section id="gacha" class="screen" hidden></section>
+  <section id="cards" class="screen" hidden></section>
+  <section id="shop" class="screen" hidden></section>
+  <section id="collection" class="screen" hidden></section>
+  <section id="missions" class="screen" hidden></section>
+  <section id="settings" class="screen" hidden></section>
+</main>
+<div id="modal" class="modal" hidden></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div class="rotate">Putar tablet ke posisi mendatar (landscape) untuk pengalaman terbaik.</div>
+
+<!-- Materi buku (tambah minggu baru di sini) -->
+<script>
+/* =========================================================
+   MATERI MINGGU 1 — 日本語総まとめ N3 文法, 第1週「がんばらなくちゃ！」
+   Sumber: buku hlm. 13–28 + kunci jawaban (れんしゅう di hari berikutnya,
+   実戦問題 di 別冊 hlm. 1).
+   Semua soal, pilihan, dan kunci jawaban disalin dari buku.
+   Penjelasan bahasa Indonesia ditulis berdasarkan catatan buku.
+
+   Cara menulis furigana:  {漢字|かんじ}
+   Cara menambah materi minggu lain: salin file ini menjadi week2.js,
+   ganti isinya, lalu tambahkan <script src="js/data/week2.js"> di index.html.
+   ========================================================= */
+(function () {
+  const C = window.N3 = window.N3 || { lessons: {}, patterns: {}, questions: [], passages: {} };
+
+  /* ---------- GULUNGAN JURUS (pola tiap hari) ---------- */
+  const lessons = [
+    {
+      day: 1, week: 1, title: 'ぼくにもやらせて', titleId: 'Biarkan aku juga melakukannya', pages: 'hlm. 14–15',
+      patterns: [
+        { id: 'd1p1', head: '{書|か}かれている', name: 'Pasif untuk fakta',
+          arti: 'Bentuk pasif (受身形) dipakai untuk menyampaikan fakta tanpa menyebut siapa pelakunya.',
+          sambung: 'Vれる〈{受身形|うけみけい}〉  →  {書|か}く → {書|か}かれる',
+          ex: 'この{本|ほん}には、くわしい{説明|せつめい}は{書|か}かれていません。', exId: 'Di buku ini tidak tertulis penjelasan yang rinci.' },
+        { id: 'd1p2', head: '{赤|あか}ちゃんに{泣|な}かれた', name: 'Pasif "kena susah"',
+          arti: 'Pasif untuk menunjukkan kita jadi susah/terganggu karena perbuatan orang lain atau kejadian.',
+          sambung: '(Nに) Vれる   ・ sering: Vれてしまった',
+          ex: '{雨|あめ}に{降|ふ}られて、{服|ふく}がぬれてしまった。', exId: 'Kehujanan, bajuku jadi basah.' },
+        { id: 'd1p3', head: '{早|はや}く{帰|かえ}らせてください', name: 'Minta izin (kausatif)',
+          arti: 'Meminta izin kepada lawan bicara untuk tindakan diri sendiri: "Izinkan saya ~".',
+          sambung: 'V(さ)せて ＋ ください / もらえますか / もらえませんか',
+          ex: 'ちょっと{気分|きぶん}が{悪|わる}いので、{早|はや}く{帰|かえ}らせてください。', exId: 'Saya agak tidak enak badan, izinkan saya pulang lebih awal.' }
+      ]
+    },
+    {
+      day: 2, week: 1, title: 'そこに{置|お}いといて', titleId: 'Taruh saja di situ', pages: 'hlm. 16–17',
+      patterns: [
+        { id: 'd2p1', head: 'もう{寝|ね}ないと', name: 'Harus ~ (singkat)',
+          arti: 'Singkatan dari "Vないといけない / Vなければならない" = harus. Bahasa lisan. Vなくちゃ juga sama.',
+          sambung: 'Vないと ・ Vなくちゃ (lisan)',
+          ex: '{明日|あした}は{早|はや}く{出|で}かけるから、もう{寝|ね}ないと。', exId: 'Besok berangkat pagi, jadi aku harus tidur sekarang.' },
+        { id: 'd2p2', head: '{食|た}べちゃった', name: '~てしまう versi lisan',
+          arti: 'Bentuk percakapan dari "Vてしまう" (terlanjur / sudah habis). Vで → Vじゃう.',
+          sambung: 'Vて → Vちゃう ・ Vで → Vじゃう  (してしまう→しちゃう, {死|し}んでしまう→{死|し}んじゃう)',
+          ex: '「あ、{食|た}べちゃった。いけなかった？」', exId: '"Ah, sudah kumakan. Nggak boleh ya?"' },
+        { id: 'd2p3', head: '{書|か}いとく', name: '~ておく versi lisan',
+          arti: 'Bentuk percakapan dari "Vておく" (melakukan sesuatu sebagai persiapan / dibiarkan).',
+          sambung: 'Vておく→Vとく ・ Vでおく→Vどく ・ Vておかない→Vとかない',
+          ex: 'テストで{間違|まちが}ったところを、ノートに{書|か}いとこう。', exId: 'Bagian yang salah di tes akan kucatat di buku.' }
+      ]
+    },
+    {
+      day: 3, week: 1, title: '{女|おんな}らしい', titleId: 'Feminin', pages: 'hlm. 18–19',
+      patterns: [
+        { id: 'd3p1', head: '{女|おんな}みたいだ', name: 'Seperti ~ (lisan)',
+          arti: 'Sama dengan "~ようだ" (seperti / sepertinya), tapi lebih lisan.',
+          sambung: 'N / V・A・na・N普通形 ＋ みたいだ / みたいに / みたいなN',
+          ex: '{彼|かれ}の{話|はな}し{方|かた}は、{女|おんな}みたいだ。', exId: 'Cara bicaranya seperti perempuan.' },
+        { id: 'd3p2', head: '{春|はる}らしい', name: 'Benar-benar khas ~',
+          arti: 'Benar-benar terasa seperti sifat asli N (ciri khasnya). Contoh: {子|こ}どもらしい, {男|おとこ}らしい.',
+          sambung: 'Nらしい',
+          ex: '{今日|きょう}は、{春|はる}らしい{暖|あたた}かい{日|ひ}でした。', exId: 'Hari ini hangat, benar-benar khas musim semi.' },
+        { id: 'd3p3', head: '{大人|おとな}っぽい', name: 'Kesannya ~',
+          arti: 'Punya kesan/kecenderungan seperti N. {子|こ}どもっぽい dan {水|みず}っぽい bernada negatif. ✕ むりっぽい / いいっぽい.',
+          sambung: 'Nっぽい (contoh: {黒|くろ}っぽい, {油|あぶら}っぽい)',
+          ex: 'あの{小学生|しょうがくせい}は、{大人|おとな}っぽい。', exId: 'Anak SD itu kelihatan dewasa.' }
+      ]
+    },
+    {
+      day: 4, week: 1, title: 'できるようになった！', titleId: 'Sekarang sudah bisa!', pages: 'hlm. 20–21',
+      patterns: [
+        { id: 'd4p1', head: '{忘|わす}れ{物|もの}をしないようにしましょう', name: 'Berusaha / membiasakan',
+          arti: 'Menunjukkan kebiasaan atau usaha: "berusaha supaya ~ / membiasakan ~".',
+          sambung: 'Vる / Vない ＋ ようにする',
+          ex: '{毎食後|まいしょくご}、{歯|は}をみがくようにしています。', exId: 'Saya membiasakan sikat gigi setiap habis makan.' },
+        { id: 'd4p2', head: '{聞|き}こえるように{話|はな}す', name: 'Supaya ~ (tujuan keadaan)',
+          arti: '"Supaya (menjadi keadaan itu)". Dipakai dengan kata kerja keadaan/kemampuan/bentuk ない. Untuk tujuan tindakan yang disengaja pakai ために (✕ {家|いえ}を{買|か}うように{貯金|ちょきん}).',
+          sambung: 'Vる / Vない / Vれる(potensial) ＋ ように',
+          ex: '{忘|わす}れないように、{手帳|てちょう}に{書|か}いておこう。', exId: 'Supaya tidak lupa, akan kutulis di buku agenda.' },
+        { id: 'd4p3', head: '{使|つか}えるようになった', name: 'Menjadi (bisa) ~',
+          arti: 'Perubahan keadaan: "sekarang jadi ~". ようになっている = sudah diatur supaya ~.',
+          sambung: 'Vる ＋ ようになる',
+          ex: '{直|なお}してもらったから、{使|つか}えるようになったよ。', exId: 'Sudah diperbaiki, jadi sekarang bisa dipakai.' }
+      ]
+    },
+    {
+      day: 5, week: 1, title: '{言|い}ったように', titleId: 'Seperti yang sudah dikatakan', pages: 'hlm. 22–23',
+      patterns: [
+        { id: 'd5p1', head: 'ご{存|ぞん}じのように', name: 'Seperti ~ (pembuka penjelasan)',
+          arti: '"Seperti (yang Anda ketahui / tertulis / sudah dikatakan) ~". Sering dipakai sebagai pembuka penjelasan.',
+          sambung: 'Nの / V普通形 ＋ ように  (contoh: {図|ず}のように, {前|まえ}にお{話|はな}ししたように)',
+          ex: '{皆様|みなさま}ご{存|ぞん}じのように、{試験|しけん}の{内容|ないよう}が{変|か}わります。', exId: 'Seperti yang Anda semua ketahui, isi ujian akan berubah.' },
+        { id: 'd5p2', head: '{早|はや}く{来|く}るように。', name: 'Perintah ringan',
+          arti: 'Perintah/permintaan ringan: "Usahakan ~ ya." Di akhir kalimat.',
+          sambung: 'Vる / Vない ＋ ように。',
+          ex: '「{明日|あした}はもっと{早|はや}く{来|く}るように。」', exId: '"Besok datang lebih pagi, ya."' },
+        { id: 'd5p3', head: '{合格|ごうかく}しますように。', name: 'Doa / harapan',
+          arti: 'Menyatakan harapan/doa: "Semoga ~".',
+          sambung: 'Vます / Vません / Vれます ＋ ように。',
+          ex: '{母|はは}の{病気|びょうき}が{治|なお}りますように。', exId: 'Semoga penyakit ibu sembuh.' }
+      ]
+    },
+    {
+      day: 6, week: 1, title: '{話|はなし}を{聞|き}こうとしない', titleId: 'Tidak mau mendengarkan', pages: 'hlm. 24–25',
+      patterns: [
+        { id: 'd6p1', head: 'やめようと{思|おも}う', name: 'Berniat ~',
+          arti: 'Menyatakan niat atau rencana: "berpikir untuk ~ / berniat ~".',
+          sambung: 'Vよう(意向形) ＋ と{思|おも}う',
+          ex: '{来年|らいねん}、{国|くに}に{帰|かえ}ろうと{思|おも}っています。', exId: 'Tahun depan saya berniat pulang ke negara asal.' },
+        { id: 'd6p2', head: '{電車|でんしゃ}に{乗|の}ろうとしたときに', name: 'Baru mau ~',
+          arti: 'Saat baru akan memulai suatu tindakan: "ketika hendak ~".',
+          sambung: 'Vよう ＋ とする',
+          ex: '{電車|でんしゃ}に{乗|の}ろうとしたときに、ドアが{閉|し}まって{乗|の}れなかった。', exId: 'Saat hendak naik kereta, pintunya tertutup jadi tidak bisa naik.' },
+        { id: 'd6p3', head: '{食|た}べようとしない', name: 'Tidak mau ~',
+          arti: 'Tidak terlihat ada kemauan untuk melakukan sesuatu: "tidak mau ~".',
+          sambung: 'Vよう ＋ としない',
+          ex: '{彼|かれ}は、{自分|じぶん}のことは{何|なに}も{言|い}おうとしない。', exId: 'Dia sama sekali tidak mau bercerita tentang dirinya.' }
+      ]
+    },
+    {
+      day: 7, week: 1, title: '{実戦問題|じっせんもんだい}', titleId: 'Ujian praktik Minggu 1', pages: 'hlm. 26–28 (kunci: 別冊 hlm. 1)',
+      review: true,
+      patterns: []
+    }
+  ];
+
+  /* ---------- SOAL ----------
+     type 'choice' : q, opts, ans (index mulai 0)
+     type 'order'  : pre, post, tiles, order (urutan index tile yang benar), star (posisi ★, opsional)
+     type 'text'   : passage, blank, opts, ans
+  */
+  const Q = [
+    /* ===== HARI 1 — れんしゅう hlm.15, kunci hlm.17 ===== */
+    { id: 'w1d1-1', day: 1, src: 'hlm. 15 れんしゅう I-①', type: 'choice', pat: ['d1p1'],
+      q: '{英語|えいご}は{世界中|せかいじゅう}で（　　）います。', opts: ['{話|はな}されて', '{話|はな}られて'], ans: 0,
+      exp: '話す (grup 1) → pasif 話される. "話られる" bukan bentuk yang benar. Artinya: Bahasa Inggris digunakan di seluruh dunia.' },
+    { id: 'w1d1-2', day: 1, src: 'hlm. 15 れんしゅう I-②', type: 'choice', pat: ['d1p1'],
+      q: 'この{建物|たてもの}は{三百年前|さんびゃくねんまえ}に（　　）ました。', opts: ['{建|た}たれ', '{建|た}てられ'], ans: 1,
+      exp: '建てる (grup 2, "membangun") → pasif 建てられる. Gedung ini dibangun 300 tahun lalu (fakta, tanpa pelaku).' },
+    { id: 'w1d1-3', day: 1, src: 'hlm. 15 れんしゅう I-③', type: 'choice', pat: ['d1p2'],
+      q: '{急|きゅう}に{社員|しゃいん}に（　　）。', opts: ['{辞|や}まれた', '{辞|や}められた'], ans: 1,
+      exp: '辞める (grup 2) → 辞められる. Pasif "kena susah": karyawan tiba-tiba berhenti, dan saya jadi kerepotan.' },
+    { id: 'w1d1-4', day: 1, src: 'hlm. 15 れんしゅう I-④', type: 'choice', pat: ['d1p3'],
+      q: 'その{話|はなし}はもうちょっと（　　）。', opts: ['{考|かんが}えさせて', '{考|かんが}えらせて'], ans: 0,
+      exp: '考える (grup 2) → kausatif 考えさせる → 考えさせて(ください) = "izinkan saya memikirkannya dulu".' },
+    { id: 'w1d1-5', day: 1, src: 'hlm. 15 れんしゅう I-⑤', type: 'choice', pat: ['d1p3'],
+      q: '{今日|きょう}は{熱|ねつ}があるので（　　）ください。', opts: ['{休|やす}ませて', '{休|やす}まれて'], ans: 0,
+      exp: 'Minta izin untuk diri sendiri → V(さ)せてください. 休む → 休ませてください = izinkan saya libur.' },
+    { id: 'w1d1-6', day: 1, src: 'hlm. 15 れんしゅう II-⑥', type: 'order', pat: ['d1p1'],
+      pre: 'オリンピック', post: '{開|ひら}かれます。', tiles: ['{一度|いちど}', 'に', 'は', '4{年|ねん}'], order: [2, 3, 1, 0],
+      exp: 'オリンピックは4年に一度開かれます = Olimpiade diadakan sekali tiap 4 tahun. 開かれる = pasif fakta.' },
+    { id: 'w1d1-7', day: 1, src: 'hlm. 15 れんしゅう II-⑦', type: 'order', pat: ['d1p3'],
+      pre: '{日本|にほん}の', post: 'もらえませんか。', tiles: ['について', 'させて', '{印象|いんしょう}', 'インタビュー'], order: [2, 0, 3, 1],
+      exp: '日本の印象についてインタビューさせてもらえませんか = Bolehkah saya mewawancarai (Anda) tentang kesan terhadap Jepang?' },
+
+    /* ===== HARI 2 — れんしゅう hlm.17, kunci hlm.19 ===== */
+    { id: 'w1d2-1', day: 2, src: 'hlm. 17 れんしゅう I-①', type: 'choice', pat: ['d2p2'],
+      q: 'あ、バス、（　　）。', opts: ['{行|い}かないと', '{行|い}っちゃった'], ans: 1,
+      exp: '行っちゃった = 行ってしまった. "Ah, busnya sudah keburu pergi."' },
+    { id: 'w1d2-2', day: 2, src: 'hlm. 17 れんしゅう I-②', type: 'choice', pat: ['d2p3'],
+      q: '「パソコン{消|け}す？」「まだ{使|つか}うから（　　）。」', opts: ['{消|け}しちゃって', 'つけといて'], ans: 1,
+      exp: 'Masih mau dipakai → biarkan menyala: つけといて = つけておいて.' },
+    { id: 'w1d2-3', day: 2, src: 'hlm. 17 れんしゅう I-③', type: 'choice', pat: ['d2p1'],
+      q: 'あ、{図書館|としょかん}の{本|ほん}（　　）。', opts: ['{返|かえ}さないと', '{返|かえ}しないと'], ans: 0,
+      exp: '返す → bentuk ない: 返さない → 返さないと (harus mengembalikan). "返しない" salah bentuk.' },
+    { id: 'w1d2-4', day: 2, src: 'hlm. 17 れんしゅう I-④', type: 'choice', pat: ['d2p3'],
+      q: 'これ、{来週|らいしゅう}までに（　　）。', opts: ['{読|よ}んじゃった', '{読|よ}んどいて'], ans: 1,
+      exp: 'Permintaan persiapan: 読んでおいて → 読んどいて = tolong baca sebelum minggu depan.' },
+    { id: 'w1d2-5', day: 2, src: 'hlm. 17 れんしゅう I-⑤', type: 'choice', pat: ['d2p2', 'd1p2'],
+      q: 'あーあ、{雨|あめ}に（　　）。', opts: ['{降|ふ}っちゃった', '{降|ふ}られちゃった'], ans: 1,
+      exp: '雨に降られる = kehujanan (pasif "kena susah") + ちゃう → 降られちゃった.' },
+    { id: 'w1d2-6', day: 2, src: 'hlm. 17 れんしゅう II-⑥', type: 'order', pat: ['d2p1', 'd2p2'],
+      pre: '{起|お}きないと', post: '{寝|ね}ちゃった。', tiles: ['のに', 'と', '{思|おも}った', 'また'], order: [1, 2, 0, 3],
+      exp: '起きないと思ったのにまた寝ちゃった = Sudah berpikir "harus bangun", tapi malah tidur lagi.' },
+    { id: 'w1d2-7', day: 2, src: 'hlm. 17 れんしゅう II-⑦', type: 'order', pat: ['d2p3'],
+      pre: '{朝早|あさはや}く{起|お}きて', post: '{来|き}ちゃった。', tiles: ['お{弁当|べんとう}を', '{作|つく}っといた', '{置|お}いて', '{家|いえ}に'], order: [1, 0, 3, 2],
+      exp: '朝早く起きて作っといたお弁当を家に置いて来ちゃった = Bekal yang sudah kubuat pagi-pagi malah tertinggal di rumah.' },
+
+    /* ===== HARI 3 — れんしゅう hlm.19, kunci hlm.21 ===== */
+    { id: 'w1d3-1', day: 3, src: 'hlm. 19 れんしゅう I-①', type: 'choice', pat: ['d3p1'],
+      q: '{冬|ふゆ}なのに{今日|きょう}は{暖|あたた}かくて（　　）です。', opts: ['{春|はる}らしい', '{春|はる}みたい'], ans: 1,
+      exp: 'Sekarang musim dingin, jadi bukan musim semi sungguhan → "seperti" musim semi: 春みたい. らしい dipakai kalau memang benar-benar musim semi.' },
+    { id: 'w1d3-2', day: 3, src: 'hlm. 19 れんしゅう I-②', type: 'choice', pat: ['d3p3'],
+      q: '{母|はは}はいつも（　　）{服|ふく}を{着|き}ている。', opts: ['{子|こ}どもらしい', '{子|こ}どもっぽい'], ans: 1,
+      exp: 'Ibu (orang dewasa) memakai baju yang kesannya kekanak-kanakan → 子どもっぽい (bernada negatif).' },
+    { id: 'w1d3-3', day: 3, src: 'hlm. 19 れんしゅう I-③', type: 'choice', pat: ['d3p3'],
+      q: '{逃|に}げたのは（　　）{車|くるま}でした。', opts: ['{黒|くろ}っぽい', '{黒|くろ}みたいな'], ans: 0,
+      exp: 'Warna kehitam-hitaman → 黒っぽい. っぽい sering dipakai untuk warna.' },
+    { id: 'w1d3-4', day: 3, src: 'hlm. 19 れんしゅう I-④', type: 'choice', pat: ['d3p1'],
+      q: '{試験|しけん}を{受|う}けたけど、{合格|ごうかく}は（　　）です。', opts: ['{無理|むり}みたい', '{無理|むり}っぽい'], ans: 0,
+      exp: '"Sepertinya tidak mungkin" → 無理みたい. Buku menandai むりっぽい sebagai ✕ (ダメ).' },
+    { id: 'w1d3-5', day: 3, src: 'hlm. 19 れんしゅう I-⑤', type: 'choice', pat: ['d3p2'],
+      q: 'うちの{子|こ}には（　　）{元気|げんき}に{育|そだ}ってほしい。', opts: ['{子|こ}どもみたいに', '{子|こ}どもらしく'], ans: 1,
+      exp: 'Anak itu memang anak-anak → ingin ia tumbuh "selayaknya anak-anak": 子どもらしく.' },
+    { id: 'w1d3-6', day: 3, src: 'hlm. 19 れんしゅう II-⑥', type: 'order', pat: ['d3p1'],
+      pre: '{今|いま}からお{話|はな}しするのは、うそ', post: '{話|はなし}です。', tiles: ['みたい', 'の', '{本当|ほんとう}', 'な'], order: [0, 3, 2, 1],
+      exp: 'うそみたいな本当の話 = cerita nyata yang terdengar seperti bohong. みたいな + N.' },
+    { id: 'w1d3-7', day: 3, src: 'hlm. 19 れんしゅう II-⑦', type: 'order', pat: ['d3p2'],
+      pre: '{明日|あした}は', post: '{天気|てんき}になるでしょう。', tiles: ['らしい', '{秋|あき}', '{晴|は}れて', 'よく'], order: [3, 2, 1, 0],
+      exp: '明日はよく晴れて秋らしい天気になるでしょう = Besok akan cerah, cuaca khas musim gugur.' },
+
+    /* ===== HARI 4 — れんしゅう hlm.21, kunci hlm.23 ===== */
+    { id: 'w1d4-1', day: 4, src: 'hlm. 21 れんしゅう I-①', type: 'choice', pat: ['d4p2'],
+      q: '{風|かぜ}が{入|はい}らない（　　）{窓|まど}を{閉|し}めておきましょう。', opts: ['ために', 'ように'], ans: 1,
+      exp: 'Vない + ように = supaya tidak ~ (tujuan berupa keadaan). Bentuk ない tidak cocok dengan ために di sini.' },
+    { id: 'w1d4-2', day: 4, src: 'hlm. 21 れんしゅう I-②', type: 'choice', pat: ['d4p1'],
+      q: '{健康|けんこう}のために{野菜|やさい}を{食|た}べるように（　　）います。', opts: ['して', 'なって'], ans: 0,
+      exp: 'Usaha/kebiasaan sendiri → ようにしている. (ようになっている = perubahan/keadaan yang diatur).' },
+    { id: 'w1d4-3', day: 4, src: 'hlm. 21 れんしゅう I-③', type: 'choice', pat: ['d4p2'],
+      q: '{大学|だいがく}に{合格|ごうかく}できる（　　）{一生懸命勉強|いっしょうけんめいべんきょう}しています。', opts: ['ように', 'ために'], ans: 0,
+      exp: '合格できる (bentuk potensial) + ように = supaya bisa lulus.' },
+    { id: 'w1d4-4', day: 4, src: 'hlm. 21 れんしゅう I-④', type: 'choice', pat: ['d4p3'],
+      q: '{日本人|にほんじん}みたいに{日本語|にほんご}が（　　）ようになりたい。', opts: ['{話|はな}す', '{話|はな}せる'], ans: 1,
+      exp: 'Perubahan kemampuan: 話せるようになる = jadi bisa berbicara. (日本語が → pakai bentuk potensial).' },
+    { id: 'w1d4-5', day: 4, src: 'hlm. 21 れんしゅう I-⑤', type: 'choice', pat: ['d4p3'],
+      q: 'このインターホンは{留守|るす}にだれが{来|き}たか（　　）ようになっている。', opts: ['わかる', 'わかれる'], ans: 0,
+      exp: 'わかる sudah berarti "bisa tahu"; tidak ada bentuk "わかれる" untuk arti ini. ようになっている = dirancang supaya ~.' },
+    { id: 'w1d4-6', day: 4, src: 'hlm. 21 れんしゅう II-⑥', type: 'order', pat: ['d4p1', 'd4p2'],
+      pre: 'インフルエンザに', post: 'ようにしています。', tiles: ['する', 'ように', 'うがいや{手洗|てあら}いを', 'ならない'], order: [3, 1, 2, 0],
+      exp: 'インフルエンザにならないようにうがいや手洗いをするようにしています = Supaya tidak kena flu, saya membiasakan kumur dan cuci tangan.' },
+    { id: 'w1d4-7', day: 4, src: 'hlm. 21 れんしゅう II-⑦', type: 'order', pat: ['d4p3'],
+      pre: 'たいていの{電気製品|でんきせいひん}は1{年以内|ねんいない}なら', post: 'なっている。', tiles: ['もらえる', 'こわれても', 'ように', 'ただで{直|なお}して'], order: [1, 3, 0, 2],
+      exp: '…こわれてもただで直してもらえるようになっている = (sudah diatur) meski rusak bisa diperbaiki gratis.' },
+
+    /* ===== HARI 5 — れんしゅう hlm.23, kunci hlm.25 ===== */
+    { id: 'w1d5-1', day: 5, src: 'hlm. 23 れんしゅう I-①', type: 'choice', pat: ['d5p2'],
+      q: '{遅|おく}れる{場合|ばあい}は（　　）ように。', opts: ['{連絡|れんらく}する', '{連絡|れんらく}できる'], ans: 0,
+      exp: 'Perintah ringan: Vる + ように。 = "Kalau terlambat, hubungi ya." Perintah memakai kata kerja tindakan biasa, bukan potensial.' },
+    { id: 'w1d5-2', day: 5, src: 'hlm. 23 れんしゅう I-②', type: 'choice', pat: ['d5p3'],
+      q: 'いい{仕事|しごと}が（　　）ように。', opts: ['{見|み}つかる', '{見|み}つかります'], ans: 1,
+      exp: 'Doa/harapan: Vます + ように。 → 見つかりますように = Semoga dapat pekerjaan yang bagus.' },
+    { id: 'w1d5-3', day: 5, src: 'hlm. 23 れんしゅう I-③', type: 'choice', pat: ['d5p1'],
+      q: '{次|つぎ}（　　）{修正|しゅうせい}してください。', opts: ['ように', 'のように'], ans: 1,
+      exp: 'Setelah kata benda pakai の: 次のように = seperti berikut.' },
+    { id: 'w1d5-4', day: 5, src: 'hlm. 23 れんしゅう I-④', type: 'choice', pat: ['d5p1'],
+      q: '{今|いま}、テレビなどでコマーシャルを（　　）ように、これの{新製品|しんせいひん}がもうすぐ{発売|はつばい}されます。', opts: ['する', 'している'], ans: 1,
+      exp: '"Seperti yang sekarang sedang diiklankan di TV…" → keadaan yang sedang berlangsung: しているように.' },
+    { id: 'w1d5-5', day: 5, src: 'hlm. 23 れんしゅう I-⑤', type: 'choice', pat: ['d4p2'],
+      q: '{雪|ゆき}が{降|ふ}っていますから、（　　）ように{注意|ちゅうい}して{出|で}かけてください。', opts: ['{転|ころ}ぶ', '{転|ころ}ばない'], ans: 1,
+      exp: 'Supaya TIDAK jatuh → 転ばないように.' },
+    { id: 'w1d5-6', day: 5, src: 'hlm. 23 れんしゅう II-⑥', type: 'order', pat: ['d5p3'],
+      pre: '{私|わたし}が{作|つく}った{曲|きょく}を', post: '。', tiles: ['{喜|よろこ}んで', '{皆|みな}さんが', 'ように', 'くれます'], order: [1, 0, 3, 2],
+      exp: '私が作った曲を皆さんが喜んでくれますように = Semoga semua orang menyukai lagu yang saya buat.' },
+    { id: 'w1d5-7', day: 5, src: 'hlm. 23 れんしゅう II-⑦', type: 'order', pat: ['d5p1', 'd5p2'],
+      pre: 'いつも', post: 'ように。', tiles: ['{無理|むり}を', 'ように', '{言|い}っている', 'しすぎない'], order: [2, 1, 0, 3],
+      exp: 'いつも言っているように無理をしすぎないように = Seperti yang selalu kukatakan, jangan terlalu memaksakan diri ya.' },
+
+    /* ===== HARI 6 — れんしゅう hlm.25, kunci hlm.28 ===== */
+    { id: 'w1d6-1', day: 6, src: 'hlm. 25 れんしゅう I-①', type: 'choice', pat: ['d6p2'],
+      q: 'おふろに（　　）としたとき、だれか{来|き}ました。', opts: ['{入|はい}よう', '{入|はい}ろう'], ans: 1,
+      exp: '入る (grup 1) → bentuk ajakan 入ろう → 入ろうとしたとき = ketika hendak masuk bak mandi.' },
+    { id: 'w1d6-2', day: 6, src: 'hlm. 25 れんしゅう I-②', type: 'choice', pat: ['d6p3'],
+      q: '{父|ちち}はそれについて{何|なに}も（　　）としない。', opts: ['{話|はな}そう', '{話|はな}しよう'], ans: 0,
+      exp: '話す (grup 1) → 話そう → 話そうとしない = tidak mau bicara.' },
+    { id: 'w1d6-3', day: 6, src: 'hlm. 25 れんしゅう I-③', type: 'choice', pat: ['d6p2'],
+      q: 'このジャムのふたは、いくら{開|あ}け（ ① ）としても（ ② ）。', opts: ['① よう ／ ② {開|あ}かない', '① よう ／ ② {開|あ}こうとしない', '① ろう ／ ② {開|あ}かない', '① ろう ／ ② {開|あ}こうとしない'], ans: 0,
+      exp: '開ける (grup 2) → 開けよう. Tutup selai tidak punya kemauan, jadi bukan "開こうとしない" tetapi 開かない (tidak mau terbuka). Kunci buku: a, a.' },
+    { id: 'w1d6-4', day: 6, src: 'hlm. 25 れんしゅう I-④', type: 'choice', pat: ['d6p1'],
+      q: 'A「{昨日|きのう}は{授業|じゅぎょう}に{来|こ}なかったね。」 B「うん、（　　）と{思|おも}っていたんだけど、{熱|ねつ}が{出|で}て{休|やす}んだんだ。」', opts: ['{来|く}るだろう', '{来|こ}よう'], ans: 1,
+      exp: 'Niat sendiri: Vようと思う → 来よう(こよう)と思っていた = tadinya aku berniat datang.' },
+    { id: 'w1d6-5', day: 6, src: 'hlm. 25 れんしゅう II-⑤', type: 'order', pat: ['d6p1', 'd2p3'],
+      pre: '{買|か}おう', post: 'きちゃった。', tiles: ['{忘|わす}れて', '{書|か}いといた', 'と{思|おも}って', 'メモを'], order: [2, 1, 3, 0],
+      exp: '買おうと思って書いといたメモを忘れてきちゃった = Memo belanja yang sudah kutulis malah ketinggalan.' },
+    { id: 'w1d6-6', day: 6, src: 'hlm. 25 れんしゅう II-⑥', type: 'order', pat: ['d6p1'],
+      pre: '{弟|おとうと}の{好|す}きな', post: '{思|おも}っています。', tiles: ['{誕生日|たんじょうび}に', '{買|か}って', 'CDを', 'やろうと'], order: [2, 0, 1, 3],
+      exp: '弟の好きなCDを誕生日に買ってやろうと思っています = Aku berniat membelikan CD kesukaan adikku untuk ulang tahunnya.' },
+
+    /* ===== HARI 7 — 実戦問題 hlm.26–28, kunci 別冊 hlm.1 ===== */
+    { id: 'w1d7-01', day: 7, src: 'hlm. 26 実戦 問題1-1', type: 'choice', pat: ['d1p3'],
+      q: '30{分|ぷん}だけここに{車|くるま}を（　　）もらえませんか。', opts: ['{止|と}められて', '{止|と}めさせて', '{止|と}まらせて', '{止|と}まられて'], ans: 1,
+      exp: '止めさせてもらえませんか = bolehkah saya memarkir (izin untuk diri sendiri). 止める (transitif) → 止めさせる.' },
+    { id: 'w1d7-02', day: 7, src: 'hlm. 26 実戦 問題1-2', type: 'choice', pat: ['d6p3'],
+      q: 'どうして{悪|わる}いところを（　　）としないんですか。', opts: ['{直|なお}しよう', '{直|なお}ろう', '{直|なお}そう', '{直|なお}られよう'], ans: 2,
+      exp: '直す → 直そう → 直そうとしない = tidak ada niat memperbaiki.' },
+    { id: 'w1d7-03', day: 7, src: 'hlm. 26 実戦 問題1-3', type: 'choice', pat: ['d2p2'],
+      q: 'もっと{話|はな}そうとしたら、{電話|でんわ}が（　　）。', opts: ['{切|き}らせた', '{切|き}っといた', '{切|き}らないと', '{切|き}れちゃった'], ans: 3,
+      exp: '切れちゃった = 切れてしまった (teleponnya keburu terputus). 電話が → pakai 切れる (intransitif).' },
+    { id: 'w1d7-04', day: 7, src: 'hlm. 26 実戦 問題1-4', type: 'choice', pat: ['d5p1'],
+      q: 'このグラフからもわかる（　　）{人口|じんこう}は{減|へ}っています。', opts: ['ために', 'ように', 'らしく', 'みたい'], ans: 1,
+      exp: 'わかるように = seperti yang terlihat (dari grafik). Pembuka penjelasan.' },
+    { id: 'w1d7-05', day: 7, src: 'hlm. 26 実戦 問題1-5', type: 'choice', pat: ['d4p2'],
+      q: '{新|あたら}しい{車|くるま}が（　　）ように{貯金|ちょきん}しています。', opts: ['{買|か}えない', '{買|か}う', '{買|か}わない', '{買|か}える'], ans: 3,
+      exp: 'Bentuk potensial + ように: 車が買えるように = supaya bisa membeli mobil baru. ("買うように" ✕ — untuk tujuan tindakan pakai ために).' },
+    { id: 'w1d7-06', day: 7, src: 'hlm. 26 実戦 問題1-6', type: 'choice', pat: ['d3p1'],
+      q: 'この{写真|しゃしん}（　　）ヘアースタイルにしてください。', opts: ['みたいな', 'みたいに', 'みたいの', 'みたく'], ans: 0,
+      exp: 'Sebelum kata benda (ヘアースタイル) → みたいな. この写真みたいな = seperti di foto ini.' },
+    { id: 'w1d7-07', day: 7, src: 'hlm. 26 実戦 問題1-7', type: 'choice', pat: ['d2p2'],
+      q: 'ちゃんと{世話|せわ}をしないと、{金魚|きんぎょ}は（　　）よ。', opts: ['{死|し}んちゃった', '{死|し}んちゃう', '{死|し}んじゃった', '{死|し}んじゃう'], ans: 3,
+      exp: '死んで → じゃう: 死んでしまう → 死んじゃう. Masa depan (kalau tidak dirawat), jadi bukan bentuk lampau.' },
+    { id: 'w1d7-08', day: 7, src: 'hlm. 26 実戦 問題1-8', type: 'choice', pat: ['d2p1'],
+      q: '{間|ま}に{合|あ}わなくなってしまうよ。{早|はや}く{準備|じゅんび}（　　）！', opts: ['されると', 'しちゃうと', 'しないと', 'しとくと'], ans: 2,
+      exp: '準備しないと = 準備しなければならない (harus cepat bersiap).' },
+    { id: 'w1d7-09', day: 7, src: 'hlm. 26 実戦 問題1-9', type: 'choice', pat: ['d1p1'],
+      q: 'みなさんの{国|くに}でよく（　　）{日本人|にほんじん}はだれですか。', opts: ['{知|し}らされている', '{知|し}らせている', '{知|し}られている', '{知|し}らさせている'], ans: 2,
+      exp: 'よく知られている = terkenal (banyak orang mengetahuinya). Pasif fakta dari 知る.' },
+    { id: 'w1d7-10', day: 7, src: 'hlm. 27 実戦 問題1-10', type: 'choice', pat: ['d6p2'],
+      q: 'シャワーを（　　）としたが、{水|みず}が{出|で}なかった。', opts: ['あばよう', 'あびよう', 'あびろう', 'あばろう'], ans: 1,
+      exp: '浴びる (grup 2) → 浴びよう → 浴びようとした = baru mau mandi pancuran.' },
+    { id: 'w1d7-11', day: 7, src: 'hlm. 27 実戦 問題1-11', type: 'choice', pat: ['d5p1'],
+      q: '{折|お}り{紙|がみ}を{図|ず}（　　）{折|お}ります。', opts: ['っぽく', 'みたいな', 'らしく', 'のように'], ans: 3,
+      exp: '図のように = seperti (pada) gambar. Pembuka penjelasan.' },
+    { id: 'w1d7-12', day: 7, src: 'hlm. 27 実戦 問題1-12', type: 'choice', pat: ['d4p1'],
+      q: '{習|なら}った{日本語|にほんご}はすぐに（　　）しましょう。', opts: ['{使|つか}って', '{使|つか}おう', '{使|つか}わない', '{使|つか}うように'], ans: 3,
+      exp: '使うようにしましょう = mari berusaha langsung memakainya.' },
+    { id: 'w1d7-13', day: 7, src: 'hlm. 27 実戦 問題1-13', type: 'choice', pat: ['d3p3'],
+      q: 'この{牛乳|ぎゅうにゅう}はちょっとうすくて（　　）。', opts: ['{水|みず}っぽい', '{水|みず}っぽくない', '{水|みず}らしい', '{水|みず}らしくない'], ans: 0,
+      exp: '水っぽい = encer, terasa berair (negatif).' },
+    { id: 'w1d7-14', day: 7, src: 'hlm. 27 実戦 問題1-14', type: 'choice', pat: ['d2p3'],
+      q: 'テレビ、{見|み}ないなら（　　）。', opts: ['ついといて', '{消|け}しといて', 'つけといて', '{消|き}えといて'], ans: 1,
+      exp: '消しといて = 消しておいて (tolong matikan). 消す transitif.' },
+    { id: 'w1d7-15', day: 7, src: 'hlm. 27 実戦 問題1-15', type: 'choice', pat: ['d1p2'],
+      q: 'そこに（　　）じゃまだから、{向|む}こうに{行|い}って。', opts: ['いさせると', 'いられると', 'いさせないと', 'いられないと'], ans: 1,
+      exp: 'そこにいられると = kalau kamu ada di situ (saya terganggu). Pasif "kena susah".' },
+    { id: 'w1d7-16', day: 7, src: 'hlm. 27 実戦 問題2-16', type: 'order', pat: ['d1p1'], star: 2,
+      pre: 'ここで', post: 'されています。', tiles: ['{多|おお}くの{国|くに}に', '{車|くるま}は', '{輸出|ゆしゅつ}', '{作|つく}られた'], order: [3, 1, 0, 2],
+      exp: 'ここで作られた車は多くの国に輸出されています = Mobil buatan sini diekspor ke banyak negara. ★ = 1.' },
+    { id: 'w1d7-17', day: 7, src: 'hlm. 27 実戦 問題2-17', type: 'order', pat: ['d4p3', 'd3p1'], star: 2,
+      pre: 'あの{学生|がくせい}は{日本語|にほんご}が', post: 'みたい。', tiles: ['{明|あか}るくなった', 'ように', 'なってから', 'わかる'], order: [3, 1, 2, 0],
+      exp: '日本語がわかるようになってから明るくなったみたい = Sejak bisa paham bahasa Jepang, dia sepertinya jadi ceria. ★ = 3.' },
+    { id: 'w1d7-18', day: 7, src: 'hlm. 27 実戦 問題2-18', type: 'order', pat: ['d2p1', 'd2p3'], star: 2,
+      pre: '{忘|わす}れちゃうと', post: 'なくしちゃった。', tiles: ['のに', 'メモしといた', 'いけないから', 'そのメモを'], order: [2, 1, 0, 3],
+      exp: '忘れちゃうといけないからメモしといたのにそのメモをなくしちゃった = Sudah kucatat supaya tidak lupa, tapi catatannya malah hilang. ★ = 1.' },
+    { id: 'w1d7-19', day: 7, src: 'hlm. 27 実戦 問題2-19', type: 'order', pat: ['d3p1', 'd3p2'], star: 2,
+      pre: 'この{子|こ}は', post: 'らしくない。', tiles: ['{大人|おとな}', '{子|こ}ども', '{話|はな}し{方|かた}をして', 'みたいな'], order: [0, 3, 2, 1],
+      exp: 'この子は大人みたいな話し方をして子どもらしくない = Anak ini bicaranya seperti orang dewasa, tidak seperti anak-anak. ★ = 3.' },
+    { id: 'w1d7-20', day: 7, src: 'hlm. 27 実戦 問題2-20', type: 'order', pat: ['d6p1', 'd1p2'], star: 2,
+      pre: '{安売|やすう}りセールで、{買|か}おうと', post: 'しまいました。', tiles: ['シャツを', '{買|か}われて', '{思|おも}っていた', 'ほかの{人|ひと}に'], order: [2, 0, 3, 1],
+      exp: '買おうと思っていたシャツをほかの人に買われてしまいました = Kemeja yang mau kubeli keburu dibeli orang lain. ★ = 4.' },
+    { id: 'w1d7-21', day: 7, src: 'hlm. 28 実戦 問題3-21', type: 'text', passage: 'w1', blank: 21, pat: ['d6p2'],
+      opts: ['{行|い}くようになりました', '{行|い}こうとしました', '{行|い}かせました', '{行|い}かれました'], ans: 1,
+      exp: 'Bagian tengah kosong, jadi ia "mencoba pergi" ke tengah: 行こうとしました (tapi tidak bisa).' },
+    { id: 'w1d7-22', day: 7, src: 'hlm. 28 実戦 問題3-22', type: 'text', passage: 'w1', blank: 22, pat: ['d6p3'],
+      opts: ['{動|うご}かせた', '{動|うご}かれた', '{動|うご}くようになった', '{動|うご}こうとしない'], ans: 3,
+      exp: 'Alasan tidak bisa masuk: orang di dekat pintu tidak mau bergeser → 動こうとしない.' },
+    { id: 'w1d7-23', day: 7, src: 'hlm. 28 実戦 問題3-23', type: 'text', passage: 'w1', blank: 23, pat: ['d1p3'],
+      opts: ['{入|はい}らないで', '{入|はい}らせて', '{入|はい}らないと', '{入|はい}られて'], ans: 1,
+      exp: 'Minta izin dengan sopan: 中に入らせてください = izinkan saya masuk ke dalam.' },
+    { id: 'w1d7-24', day: 7, src: 'hlm. 28 実戦 問題3-24', type: 'text', passage: 'w1', blank: 24, pat: ['d6p2'],
+      opts: ['{降|お}りた', '{降|お}りろう', '{降|お}りよう', '{降|お}ります'], ans: 2,
+      exp: '降りる (grup 2) → 降りよう → 降りようとしても = walaupun mau turun (susah turun).' },
+    { id: 'w1d7-25', day: 7, src: 'hlm. 28 実戦 問題3-25', type: 'text', passage: 'w1', blank: 25, pat: ['d4p1'],
+      opts: ['{入|はい}る', '{入|い}れる', '{入|はい}らない', '{入|い}れない'], ans: 0,
+      exp: 'なるべく中へ入るようにした方がいい = sebaiknya berusaha masuk ke bagian dalam. Vる + ようにする.' }
+  ];
+
+  const passages = {
+    w1: {
+      src: 'hlm. 28 実戦 問題3',
+      text: '{今日|きょう}、{電車|でんしゃ}はとても{混|こ}んでいました。でも、よく{見|み}ると、{中|なか}のほうはすいていました。それで、{中|なか}のほうへ[21]が、{行|い}けませんでした。ドアのところに{立|た}っている{人|ひと}たちが[22]からです。「{中|なか}に[23]ください」と{言|い}って、やっと{入|はい}れました。{混|こ}んでいるときは、[24]としてもなかなか{降|お}りられないので、ドアの{近|ちか}くに{立|た}っているのかもしれません。でも、{乗|の}る{人|ひと}のことも{考|かんが}えて、なるべく{中|なか}へ[25]ようにしたほうがいいと{思|おも}いました。'
+    }
+  };
+
+  lessons.forEach(l => {
+    C.lessons[l.week + '-' + l.day] = l;
+    l.patterns.forEach(p => { C.patterns[p.id] = Object.assign({ week: l.week, day: l.day }, p); });
+  });
+  Q.forEach(q => { q.week = 1; C.questions.push(q); });
+  Object.assign(C.passages, passages);
+
+  /* Catatan bagian buku yang belum dipakai:
+     - Kotak 敬語 hlm. 28: kunci jawabannya ada di hlm. 31 (Minggu 2), akan dipakai di tahap berikutnya. */
+})();
+
+</script>
+<!-- Dunia, monster, kartu, toko -->
+<script>
+/* =========================================================
+   DATA DUNIA: wilayah, stage, monster, musuh unik, kartu rekan,
+   toko, oleh-oleh, misi, achievement.
+   Untuk membuka wilayah baru: isi "stages" wilayahnya dan ubah open:true.
+   ========================================================= */
+(function () {
+  const W = window.WORLD = {};
+
+  /* ---------- MONSTER BIASA & BOS ----------
+     hits = kira-kira berapa jawaban benar untuk mengalahkannya (diatur ulang di battle)
+     art  = nama gambar di js/art.js */
+  W.monsters = {
+    persik:  { name: 'Persik Nakal', art: 'peach', region: 1, atk: 12,
+      taunts: [['もも は あまい よ〜！', 'Persik itu manis lho~!'], ['つかまえて みて！', 'Coba tangkap aku!'], ['べーっだ！', 'Weeek!']] },
+    onikecil:{ name: 'Oni Kecil', art: 'oni', region: 1, atk: 14,
+      taunts: [['おれ は つよい ぞ！', 'Aku ini kuat tahu!'], ['まめ は きらい！', 'Aku benci kacang setsubun!'], ['かかって こい！', 'Maju sini!']] },
+    kappa:   { name: 'Kappa', art: 'kappa', region: 1, atk: 14,
+      taunts: [['きゅうり ちょうだい！', 'Minta timunnya dong!'], ['かわ で あそぼう！', 'Ayo main di sungai!'], ['おさら が かわく〜', 'Piring kepalaku kering~']] },
+    ura:     { name: 'Ura', art: 'ura', region: 1, atk: 20, boss: true,
+      taunts: [['わし が ウラ だ！', 'Akulah Ura!'], ['ここ は とおさん！', 'Kau tak boleh lewat sini!'], ['きびだんご なんか こわく ない！', 'Aku tak takut kibidango!']] },
+    kuyami:  { name: 'Hantu Penyesalan', art: 'ghost', region: 0, atk: 10,
+      taunts: [['また まちがえる？', 'Mau salah lagi?'], ['おぼえて いる？', 'Masih ingat?'], ['うらめしや〜', 'Huuu… dendam~']] }
+  };
+
+  /* ---------- MUSUH UNIK (Tahap 1: 3 musuh) ---------- */
+  W.uniques = {
+    mager: { name: 'Raja Mager', art: 'mager', atk: 12, ability: 'Bantal raksasa: waktu menjawab jadi setengah!',
+      taunts: [['もう ねよう よ〜', 'Udah, tidur aja yuk~'], ['べんきょう は あした で いい よ', 'Belajarnya besok aja~'], ['ふとん が よんで いる…', 'Kasur memanggilmu…']] },
+    slime: { name: 'Slime Notifikasi', art: 'slime', atk: 12, ability: 'Pop-up menutupi soal. Tepuk dulu untuk menutupnya!',
+      taunts: [['つうち が きた よ！', 'Ada notifikasi masuk!'], ['スマホ を みて！', 'Lihat HP-mu dong!'], ['あと すこし だけ…', 'Sebentar aja kok…']] },
+    daruma: { name: 'Daruma Keras Kepala', art: 'daruma', atk: 13, ability: 'Bangkit lagi sampai soal yang dulu kamu salah dijawab benar!',
+      taunts: [['なんど でも おきる！', 'Aku bangkit berkali-kali!'], ['ななころび やおき！', 'Jatuh 7 kali, bangun 8 kali!'], ['まえ の まちがい、おぼえて る？', 'Ingat kesalahanmu dulu?']] }
+  };
+
+  /* ---------- WILAYAH & STAGE ---------- */
+  W.regions = [
+    { id: 1, name: 'Okayama', sub: 'Negeri Momotaro', open: true, color: '#ff8a7a', week: 1,
+      monsters: ['persik', 'onikecil', 'kappa'], boss: 'ura',
+      stages: [
+        { id: '1-1', place: 'Okayama', day: 1, scene: 'castle', sky: ['#7fd3e6', '#fff1d6'],
+          story: 'Kota Momotaro. Kastil hitam "Kastil Gagak" dan taman Kōrakuen menyambutmu di awal perjalanan. Tapi persik-persik di kebun mendadak hidup dan kabur!',
+          souvenir: { id: 'kibidango', name: 'Kibi Dango', desc: 'Kue mochi manis khas Okayama, bekal Momotaro.' } },
+        { id: '1-2', place: 'Niwase', day: 2, scene: 'canal', sky: ['#9ad7c9', '#f8f4e3'],
+          story: 'Desa tenang dengan kanal-kanal tua dan bekas kastil Niwase. Airnya bening… dan ada yang mengintip dari balik rumput air.',
+          souvenir: { id: 'niwase', name: 'Perahu Kertas Kanal', desc: 'Kenang-kenangan dari kanal tua Niwase.' } },
+        { id: '1-3', place: 'Kurashiki', day: 3, scene: 'canal', sky: ['#a9c9f5', '#fff3e0'],
+          story: 'Kawasan Bikan: gudang dinding putih-hitam berjajar di tepi kanal berpohon dedalu. Kurashiki juga terkenal sebagai kota denim.',
+          souvenir: { id: 'denim', name: 'Dompet Denim Kurashiki', desc: 'Denim biru dari kota tekstil Kurashiki.' } },
+        { id: '1-4', place: 'Tamashima', day: 4, scene: 'port', sky: ['#8ec5ff', '#fde9d9'],
+          story: 'Kota pelabuhan lama dengan rumah saudagar. Di atas bukit berdiri kuil Entsū-ji, tempat biksu Ryōkan dulu berlatih.',
+          souvenir: { id: 'entsuji', name: 'Jimat Kuil Bukit', desc: 'Omamori untuk semangat belajar.' } },
+        { id: '1-5', place: 'Konko', day: 5, scene: 'night', sky: ['#28306b', '#7d6bb0'],
+          story: 'Kota sunyi di Asakuchi. Langitnya jernih — di gunung dekat sini ada observatorium bintang. Saat yang pas untuk membuat permohonan…',
+          souvenir: { id: 'hoshi', name: 'Kartu Peta Bintang', desc: 'Peta rasi bintang langit Asakuchi.' } },
+        { id: '1-6', place: 'Kasaoka', day: 6, scene: 'beach', sky: ['#7fd6f0', '#fff6d8'],
+          story: 'Pantai tempat kepiting tapal kuda (kabutogani), "fosil hidup", bertelur. Perut lapar? Ramen kaldu ayam Kasaoka menunggu.',
+          souvenir: { id: 'kabutogani', name: 'Boneka Kabutogani', desc: 'Kepiting tapal kuda, makhluk purba dari laut Kasaoka.' } },
+        { id: '1-7', place: 'Fukuyama', day: 7, boss: true, scene: 'castle', sky: ['#ff9f7a', '#ffe3c2'],
+          story: 'Kota mawar dengan kastil tepat di depan stasiun. Ura, oni legendaris dari kisah Kibitsuhiko, menghadang gerbang menuju Hiroshima!',
+          souvenir: { id: 'mawar', name: 'Mawar Fukuyama', desc: 'Kota ini menanam ribuan mawar. Bukti kamu mengalahkan Ura!' } }
+      ] },
+    { id: 2, name: 'Hiroshima', sub: 'Lautan Okonomiyaki', open: false, color: '#f2b134', week: 2,
+      monsterNames: ['Bakeneko', 'Tanuki Sake', 'Lemon Pemarah'], bossName: 'Raja Okonomiyaki',
+      places: ['Matsunaga', 'Onomichi', 'Mihara', 'Hongo', 'Shiraichi', 'Saijo', 'Hiroshima'] },
+    { id: 3, name: 'Miyajima', sub: 'Gerbang di Atas Laut', open: false, color: '#e0533d', week: 3,
+      monsterNames: ['Rusa Pencuri', 'Momiji Hidup', 'Ular Putih'], bossName: 'Tengu Gunung Misen',
+      places: ['Miyajimaguchi', 'Miyajima', 'Otake', 'Iwakuni', 'Yanai', 'Hikari', 'Tokuyama'] },
+    { id: 4, name: 'Yamaguchi', sub: 'Selat Fugu', open: false, color: '#6a8cff', week: 4,
+      monsterNames: ['Rubah Putih', 'Hantu Lentera', 'Fugu'], bossName: 'Fugu Raksasa',
+      places: ['Hofu', 'Yamaguchi', 'Shin-Yamaguchi', 'Ube', 'Onoda', 'Chofu', 'Shimonoseki'] },
+    { id: 5, name: 'Kitakyushu', sub: 'Kota Baja', open: false, color: '#8a94a6', week: 5,
+      monsterNames: ['Pisang Berandal', 'Robot Besi', 'Hantu Terowongan'], bossName: 'Golem Baja',
+      places: ['Mojiko', 'Moji', 'Kokura', 'Tobata', 'Yahata', 'Kurosaki', 'Orio'] },
+    { id: 6, name: 'Fukuoka', sub: 'Akhir Perjalanan', open: false, color: '#d94f8a', week: 6,
+      monsterNames: ['Hantu Ramen', 'Mentaiko Api', 'Ittan-momen'], bossName: 'Naga Hakata',
+      places: ['Akama', 'Togo', 'Fukuma', 'Koga', 'Kashii', 'Hakata', 'Tenjin'] }
+  ];
+
+  /* ---------- KARTU REKAN (gacha) ----------
+     power: atk (% serangan), crit (% kritikal), hp (+HP), heal (HP per jawaban benar),
+            time (+detik), coin (% koin), exp (% EXP), skill (+pakai skill), shield (tahan salah) */
+  W.cards = [
+    { id: 'c_dango', name: 'Dango Kecil', rar: 'N', glyph: '団', col: '#f7a8b8', power: { exp: 5 }, desc: 'EXP +5%' },
+    { id: 'c_inu', name: 'Anjing Desa', rar: 'N', glyph: '犬', col: '#d9a066', power: { hp: 10 }, desc: 'HP +10' },
+    { id: 'c_saru', name: 'Monyet Iseng', rar: 'N', glyph: '猿', col: '#c98b5a', power: { crit: 2 }, desc: 'Kritikal +2%' },
+    { id: 'c_kiji', name: 'Burung Pegar', rar: 'N', glyph: '雉', col: '#6fbf73', power: { atk: 4 }, desc: 'Serangan +4%' },
+    { id: 'c_neko', name: 'Kucing Stasiun', rar: 'N', glyph: '猫', col: '#f2c14e', power: { coin: 5 }, desc: 'Koin +5%' },
+    { id: 'c_tanuki', name: 'Tanuki Tidur', rar: 'N', glyph: '狸', col: '#9c7b5b', power: { time: 3 }, desc: 'Waktu +3 detik' },
+    { id: 'c_kanal', name: 'Penjaga Kanal', rar: 'R', glyph: '河', col: '#4fb3bf', power: { hp: 25 }, desc: 'HP +25' },
+    { id: 'c_denim', name: 'Ninja Denim', rar: 'R', glyph: '忍', col: '#3d5a98', power: { crit: 5 }, desc: 'Kritikal +5%' },
+    { id: 'c_biksu', name: 'Biksu Muda', rar: 'R', glyph: '僧', col: '#e07a3f', power: { heal: 3 }, desc: 'Pulih 3 HP tiap jawaban benar' },
+    { id: 'c_kani', name: 'Kepiting Purba', rar: 'R', glyph: '蟹', col: '#7a6f9b', power: { shield: 1 }, desc: 'Tahan 1 serangan per battle' },
+    { id: 'c_kiji2', name: 'Pegar Pemberani', rar: 'R', glyph: '翼', col: '#3c9d5d', power: { atk: 10 }, desc: 'Serangan +10%' },
+    { id: 'c_momo', name: 'Momotaro Pengembara', rar: 'SR', glyph: '桃', col: '#ff7b8a', power: { atk: 15, crit: 5 }, desc: 'Serangan +15%, Kritikal +5%' },
+    { id: 'c_bara', name: 'Putri Mawar', rar: 'SR', glyph: '薔', col: '#d94f6a', power: { hp: 40, heal: 4 }, desc: 'HP +40, pulih 4 HP tiap benar' },
+    { id: 'c_hoshi', name: 'Astronom Konko', rar: 'SR', glyph: '星', col: '#5a64c8', power: { time: 8, skill: 1 }, desc: 'Waktu +8 detik, skill +1' },
+    { id: 'c_kibitsu', name: 'Kibitsuhiko', rar: 'SSR', glyph: '勇', col: '#ffb000', power: { atk: 25, crit: 10 }, desc: 'Serangan +25%, Kritikal +10%' },
+    { id: 'c_megami', name: 'Dewi Persik', rar: 'SSR', glyph: '神', col: '#ff5fa2', power: { skill: 1, heal: 5, coin: 20 }, desc: 'Skill +1, pulih 5 HP, koin +20%' }
+  ];
+  W.rarity = { N: { rate: 60, color: '#9aa4b2', mult: 1 }, R: { rate: 28, color: '#3aa0ff', mult: 1 },
+    SR: { rate: 10, color: '#b35cff', mult: 1 }, SSR: { rate: 2, color: '#ffb000', mult: 1 } };
+  W.gachaCost = { one: 100, ten: 900 };
+
+  /* ---------- TOKO ---------- */
+  W.shop = {
+    weapons: [
+      { id: 'w_stick', name: 'Tongkat Kayu', price: 0, atk: 0, col: '#a0743b', desc: 'Tongkat pengembara biasa.' },
+      { id: 'w_bamboo', name: 'Pedang Bambu', price: 300, atk: 8, col: '#7bb661', desc: 'Serangan +8' },
+      { id: 'w_fan', name: 'Kipas Besi', price: 800, atk: 16, col: '#5b6b7f', desc: 'Serangan +16' },
+      { id: 'w_moon', name: 'Katana Bulan', price: 2000, atk: 28, col: '#cfe3ff', desc: 'Serangan +28' }
+    ],
+    costumes: [
+      { id: 'k_travel', name: 'Baju Pengembara', price: 0, hp: 0, crit: 0, time: 0, main: '#2f6f8f', trim: '#ffd23f', desc: 'Pakaian awal.' },
+      { id: 'k_happi', name: 'Happi Festival', price: 300, hp: 20, crit: 0, time: 0, main: '#e0533d', trim: '#ffffff', desc: 'HP +20' },
+      { id: 'k_denim', name: 'Jaket Denim', price: 600, hp: 0, crit: 5, time: 0, main: '#34558b', trim: '#e6c07b', desc: 'Kritikal +5%' },
+      { id: 'k_yukata', name: 'Yukata Malam', price: 1500, hp: 40, crit: 0, time: 3, main: '#4b3f8c', trim: '#ff9ec7', desc: 'HP +40, waktu +3 detik' }
+    ],
+    items: [
+      { id: 'onigiri', name: 'Onigiri', price: 50, desc: 'Pulihkan 40 HP saat battle.' },
+      { id: 'ocha', name: 'Teh Hijau', price: 80, desc: 'Isi ulang semua skill +1 saat battle.' },
+      { id: 'omamori', name: 'Omamori Streak', price: 200, desc: 'Menjaga streak kalau bolos 1 hari (otomatis).' },
+      { id: 'ticket', name: 'Tiket Gacha', price: 120, desc: 'Satu tarikan gacha gratis.' }
+    ]
+  };
+
+  /* ---------- MISI HARIAN ---------- */
+  W.missions = [
+    { id: 'answer10', name: 'Jawab 10 soal (target harian)', goal: 10, reward: 60 },
+    { id: 'correct8', name: 'Jawab benar 8 soal', goal: 8, reward: 40 },
+    { id: 'combo5', name: 'Dapatkan combo 5', goal: 5, reward: 40 },
+    { id: 'defeat3', name: 'Kalahkan 3 monster', goal: 3, reward: 40 },
+    { id: 'scroll1', name: 'Baca 1 gulungan jurus', goal: 1, reward: 20 },
+    { id: 'revenge1', name: 'Balas dendam 1 soal di dungeon', goal: 1, reward: 40 }
+  ];
+  W.missionBonus = 80;
+
+  /* hadiah login 7 hari (berulang) */
+  W.loginRewards = [
+    { coins: 50 }, { item: 'onigiri', n: 2 }, { coins: 80 }, { item: 'ocha', n: 1 },
+    { coins: 120 }, { item: 'omamori', n: 1 }, { item: 'ticket', n: 2 }
+  ];
+
+  /* ---------- ACHIEVEMENT ---------- */
+  W.achievements = [
+    { id: 'first_win', name: 'Langkah Pertama', desc: 'Menang battle pertama', reward: 50 },
+    { id: 'lv5', name: 'Pengembara Muda', desc: 'Capai level 5', reward: 100 },
+    { id: 'lv10', name: 'Pengembara Tangguh', desc: 'Capai level 10', reward: 200 },
+    { id: 'combo10', name: 'Rantai Jurus', desc: 'Combo 10', reward: 100 },
+    { id: 'stars3', name: 'Sempurna!', desc: 'Dapat 3 bintang di satu stage', reward: 60 },
+    { id: 'boss_ura', name: 'Penakluk Ura', desc: 'Kalahkan bos Ura', reward: 300 },
+    { id: 'streak3', name: 'Rajin 3 Hari', desc: 'Streak 3 hari', reward: 80 },
+    { id: 'streak7', name: 'Seminggu Penuh', desc: 'Streak 7 hari', reward: 200 },
+    { id: 'gacha1', name: 'Rekan Pertama', desc: 'Tarik gacha pertama kali', reward: 30 },
+    { id: 'sr1', name: 'Rekan Langka', desc: 'Dapat kartu SR atau SSR', reward: 100 },
+    { id: 'evolve1', name: 'Evolusi!', desc: 'Evolusikan satu kartu', reward: 150 },
+    { id: 'revenge10', name: 'Dendam Terbalas', desc: 'Balas 10 soal di dungeon', reward: 150 },
+    { id: 'unique3', name: 'Pemburu Aneh', desc: 'Kalahkan 3 jenis musuh unik', reward: 150 },
+    { id: 'q100', name: 'Seratus Jawaban', desc: 'Jawab 100 soal', reward: 150 },
+    { id: 'souvenir7', name: 'Kolektor Okayama', desc: 'Kumpulkan 7 oleh-oleh wilayah 1', reward: 200 }
+  ];
+
+  /* event acak di jalan */
+  W.events = [
+    { id: 'chest', name: 'Peti Harta', text: 'Ada peti tua di pinggir jalan. Kamu membukanya…' },
+    { id: 'jizo', name: 'Patung Jizo', text: 'Patung Jizo kecil tersenyum padamu. Kamu berdoa sebentar. Serangan +20% di stage ini!' },
+    { id: 'onsen', name: 'Onsen Kaki', text: 'Kamu merendam kaki di onsen umum. Badan segar! HP maksimal +30 di stage ini.' },
+    { id: 'merchant', name: 'Pedagang Keliling', text: 'Pedagang keliling menawarkan Onigiri setengah harga (25 koin).' },
+    { id: 'cat', name: 'Kucing Liar', text: 'Seekor kucing mengikutimu dan menjatuhkan koin dari mulutnya!' }
+  ];
+})();
+
+</script>
+<script>
+/* =========================================================
+   GAMBAR: semua karakter digambar dengan SVG (tanpa file gambar).
+   ART.sprite(nama, opsi) -> string <svg>
+   Untuk monster baru: tambahkan fungsi baru di objek S di bawah.
+   ========================================================= */
+(function () {
+  let uid = 0;
+  const g = (id, a, b) => `<radialGradient id="${id}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`;
+  const shadow = '<ellipse cx="100" cy="188" rx="58" ry="9" fill="#000" opacity=".18"/>';
+  const eyes = (x1, x2, y, r = 7, angry) => `
+    <circle cx="${x1}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x2}" cy="${y}" r="${r}" fill="#fff"/>
+    <circle cx="${x1 + 1.5}" cy="${y + 1}" r="${r * .55}" fill="#222"/><circle cx="${x2 + 1.5}" cy="${y + 1}" r="${r * .55}" fill="#222"/>
+    <circle cx="${x1 + 3}" cy="${y - 1.5}" r="${r * .2}" fill="#fff"/><circle cx="${x2 + 3}" cy="${y - 1.5}" r="${r * .2}" fill="#fff"/>
+    ${angry ? `<path d="M${x1 - 9} ${y - 12} L${x1 + 7} ${y - 6} M${x2 + 9} ${y - 12} L${x2 - 7} ${y - 6}" stroke="#3a1a1a" stroke-width="4" stroke-linecap="round"/>` : ''}`;
+
+  const S = {
+    peach(o) {
+      const a = 'p' + o.u;
+      return `<defs>${g(a, '#ffd1c4', '#ff6f7d')}</defs>${shadow}
+        <path d="M60 168 l-10 14 M140 168 l10 14" stroke="#c9485a" stroke-width="8" stroke-linecap="round"/>
+        <path d="M100 52 C40 52 30 120 46 146 C60 172 140 172 154 146 C170 120 160 52 100 52Z" fill="url(#${a})"/>
+        <path d="M100 56 C92 90 94 130 104 166" stroke="#e85a6c" stroke-width="3" fill="none" opacity=".55"/>
+        <path d="M100 54 C96 34 104 24 112 18" stroke="#6b4a2b" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M104 40 C122 20 150 26 156 36 C138 46 118 48 104 40Z" fill="#5fbf5a"/><path d="M106 40 C124 34 140 34 152 36" stroke="#3f9a3d" stroke-width="2" fill="none"/>
+        ${eyes(78, 120, 106, 8, true)}
+        <path d="M84 134 Q100 146 116 134" stroke="#7a1f2b" stroke-width="4" fill="#7a1f2b"/><path d="M98 138 q6 12 12 0" fill="#ff4d6d"/>
+        <ellipse cx="66" cy="124" rx="9" ry="5" fill="#ff4d6d" opacity=".45"/><ellipse cx="134" cy="124" rx="9" ry="5" fill="#ff4d6d" opacity=".45"/>
+        <path d="M44 118 q-18 -6 -22 -20 M156 118 q18 -6 22 -20" stroke="#ff6f7d" stroke-width="9" stroke-linecap="round" fill="none"/>`;
+    },
+    oni(o) {
+      const a = 'o' + o.u;
+      return `<defs>${g(a, '#ff8a6b', '#c62f2f')}</defs>${shadow}
+        <path d="M110 150 l34 -58" stroke="#6b4a2b" stroke-width="10" stroke-linecap="round"/><path d="M134 104 l22 -38" stroke="#4a4a4a" stroke-width="20" stroke-linecap="round"/>
+        <circle cx="150" cy="74" r="2.5" fill="#ddd"/><circle cx="142" cy="88" r="2.5" fill="#ddd"/>
+        <path d="M70 178 v-24 M130 178 v-24" stroke="#c62f2f" stroke-width="14" stroke-linecap="round"/>
+        <rect x="56" y="74" width="88" height="88" rx="40" fill="url(#${a})"/>
+        <path d="M58 132 h84 v18 q-42 14 -84 0Z" fill="#ffcf33"/><path d="M68 134 l6 14 M88 134 l6 16 M108 134 l6 16 M128 134 l6 14" stroke="#222" stroke-width="5"/>
+        <path d="M100 74 l-8 -28 l16 0Z" fill="#fff4d6" stroke="#d8c59a" stroke-width="2"/>
+        <path d="M66 70 q-10 -8 -2 -20 q10 6 16 14 M134 70 q10 -8 2 -20 q-10 6 -16 14" fill="#2b2b2b"/>
+        ${eyes(84, 116, 100, 8, true)}
+        <path d="M84 120 q16 10 32 0" stroke="#5a1010" stroke-width="4" fill="none"/><path d="M88 121 l4 7 l4 -5 M112 121 l-4 7 l-4 -5" fill="#fff"/>
+        <path d="M58 104 q-18 6 -20 24" stroke="#c62f2f" stroke-width="12" stroke-linecap="round" fill="none"/>`;
+    },
+    kappa(o) {
+      const a = 'k' + o.u;
+      return `<defs>${g(a, '#9be38a', '#2e9a5a')}</defs>${shadow}
+        <ellipse cx="100" cy="128" rx="54" ry="52" fill="#5b7a3a"/><path d="M60 110 l80 0 M58 130 l84 0 M64 150 l72 0" stroke="#3e5a26" stroke-width="3"/>
+        <path d="M72 178 v-22 M128 178 v-22" stroke="#2e9a5a" stroke-width="13" stroke-linecap="round"/><path d="M62 182 h20 M118 182 h20" stroke="#2e9a5a" stroke-width="8" stroke-linecap="round"/>
+        <ellipse cx="100" cy="132" rx="40" ry="44" fill="url(#${a})"/><ellipse cx="100" cy="146" rx="26" ry="26" fill="#e9f6c9"/>
+        <ellipse cx="100" cy="84" rx="48" ry="40" fill="url(#${a})"/>
+        <path d="M56 70 l10 -10 l8 8 l10 -12 l8 10 l10 -12 l8 12 l10 -10 l8 10 l10 -8 l6 12" fill="#2e7a46"/>
+        <ellipse cx="100" cy="56" rx="26" ry="9" fill="#e6f2f5" stroke="#a7c7cf" stroke-width="3"/>
+        ${eyes(82, 118, 84, 9)}
+        <path d="M86 102 q14 14 28 0 q-14 -4 -28 0Z" fill="#ffc93c" stroke="#d99a1e" stroke-width="2"/>
+        <path d="M146 120 q20 -2 24 -22" stroke="#2e9a5a" stroke-width="11" stroke-linecap="round" fill="none"/>
+        <rect x="160" y="70" width="14" height="44" rx="7" fill="#5cbf4a" transform="rotate(18 167 92)"/><path d="M162 72 l10 0" stroke="#e8f5c8" stroke-width="2" transform="rotate(18 167 92)"/>`;
+    },
+    ura(o) {
+      const a = 'u' + o.u;
+      return `<defs>${g(a, '#b8473b', '#5a1414')}</defs>${shadow}
+        <path d="M150 176 l26 -120" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/><path d="M160 130 l26 -96" stroke="#2a2a2a" stroke-width="30" stroke-linecap="round"/>
+        ${[0, 1, 2, 3].map(i => `<circle cx="${168 + i * 6}" cy="${118 - i * 22}" r="3" fill="#bbb"/>`).join('')}
+        <path d="M64 182 v-26 M124 182 v-26" stroke="#5a1414" stroke-width="18" stroke-linecap="round"/>
+        <rect x="40" y="70" width="120" height="104" rx="46" fill="url(#${a})"/>
+        <path d="M42 140 h116 v20 q-58 18 -116 0Z" fill="#2b2b2b"/><path d="M50 142 l10 16 M80 142 l8 18 M110 142 l8 18 M140 142 l8 14" stroke="#e6b422" stroke-width="5"/>
+        <path d="M60 64 q-6 -30 8 -52 q4 22 14 40Z M140 64 q6 -30 -8 -52 q-4 22 -14 40Z" fill="#f3e6c0" stroke="#bfa66a" stroke-width="2"/>
+        <path d="M40 74 q10 -30 60 -30 q50 0 60 30 q-10 -12 -20 -8 q-10 -14 -40 -14 q-30 0 -40 14 q-10 -4 -20 8Z" fill="#1b1b1b"/>
+        <circle cx="78" cy="98" r="11" fill="#ffd23f"/><circle cx="122" cy="98" r="11" fill="#ffd23f"/><circle cx="80" cy="100" r="5" fill="#200"/><circle cx="124" cy="100" r="5" fill="#200"/>
+        <path d="M62 82 l28 8 M138 82 l-28 8" stroke="#1b1b1b" stroke-width="7" stroke-linecap="round"/>
+        <path d="M74 124 q26 16 52 0 l-4 10 q-22 10 -44 0Z" fill="#2a0505"/><path d="M80 125 l5 10 l5 -8 M120 125 l-5 10 l-5 -8" fill="#fff"/>
+        <path d="M42 108 q-26 10 -26 40" stroke="#7a1d1d" stroke-width="18" stroke-linecap="round" fill="none"/>`;
+    },
+    mager(o) {
+      const a = 'm' + o.u;
+      return `<defs>${g(a, '#c7b4ff', '#7a5cd6')}</defs>${shadow}
+        <rect x="18" y="128" width="164" height="54" rx="26" fill="#f4f0ff" stroke="#c9c0e8" stroke-width="4"/>
+        <path d="M40 140 q60 18 120 0" stroke="#ddd5f5" stroke-width="4" fill="none"/>
+        <ellipse cx="100" cy="122" rx="62" ry="42" fill="url(#${a})"/>
+        <path d="M74 84 l6 -22 l12 14 l8 -20 l8 20 l12 -14 l6 22Z" fill="#ffd23f" stroke="#d9a400" stroke-width="2"/>
+        <path d="M74 114 q10 8 20 0 M106 114 q10 8 20 0" stroke="#2b1b4a" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <ellipse cx="100" cy="134" rx="8" ry="6" fill="#4a2b7a"/>
+        <text x="146" y="70" font-size="22" font-family="sans-serif" font-weight="700" fill="#7a5cd6">Z</text><text x="162" y="50" font-size="16" font-family="sans-serif" font-weight="700" fill="#9b84e6">z</text>
+        <path d="M48 140 q-12 4 -16 -6" stroke="#7a5cd6" stroke-width="10" stroke-linecap="round" fill="none"/>`;
+    },
+    slime(o) {
+      const a = 's' + o.u;
+      return `<defs>${g(a, '#9fe7ff', '#2f8fe0')}</defs>${shadow}
+        <path d="M30 178 C30 120 60 70 100 70 C140 70 170 120 170 178Z" fill="url(#${a})"/>
+        <path d="M54 120 q8 -30 30 -38" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".7" fill="none"/>
+        ${eyes(82, 120, 132, 9)}
+        <path d="M90 156 q12 8 24 0" stroke="#164a7a" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <circle cx="150" cy="82" r="22" fill="#ff3b3b" stroke="#fff" stroke-width="4"/>
+        <text x="150" y="90" text-anchor="middle" font-size="18" font-family="sans-serif" font-weight="800" fill="#fff">99+</text>`;
+    },
+    daruma(o) {
+      const a = 'd' + o.u;
+      return `<defs>${g(a, '#ff7a6b', '#c41e2a')}</defs>${shadow}
+        <path d="M100 36 C46 36 30 90 34 130 C38 172 162 172 166 130 C170 90 154 36 100 36Z" fill="url(#${a})"/>
+        <path d="M60 150 q40 24 80 0" stroke="#ffd23f" stroke-width="6" fill="none"/>
+        <path d="M62 120 q38 20 76 0" stroke="#ffd23f" stroke-width="4" fill="none"/>
+        <ellipse cx="100" cy="92" rx="44" ry="38" fill="#fff6ea"/>
+        <circle cx="82" cy="90" r="12" fill="#fff" stroke="#222" stroke-width="3"/><circle cx="82" cy="90" r="7" fill="#111"/>
+        <circle cx="118" cy="90" r="12" fill="#fff" stroke="#222" stroke-width="3"/>
+        <path d="M66 70 q16 -12 32 0 M102 70 q16 -12 32 0" stroke="#222" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <path d="M80 110 q-14 6 -18 16 M120 110 q14 6 18 16" stroke="#222" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M92 114 q8 6 16 0" stroke="#c41e2a" stroke-width="4" fill="none"/>`;
+    },
+    ghost(o) {
+      const a = 'g' + o.u;
+      return `<defs>${g(a, '#ffffff', '#b9c4dd')}</defs>${shadow}
+        <path d="M50 170 C40 90 60 40 100 40 C140 40 160 90 150 170 l-14 -12 l-12 14 l-12 -14 l-12 14 l-12 -14 l-12 14 l-12 -14Z" fill="url(#${a})"/>
+        <path d="M76 90 q8 -6 16 0 M108 90 q8 -6 16 0" stroke="#334" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <ellipse cx="100" cy="118" rx="10" ry="13" fill="#334"/>
+        <path d="M40 100 q-16 8 -10 26 M160 100 q16 8 10 26" stroke="#c9d2e8" stroke-width="10" fill="none" stroke-linecap="round"/>
+        <text x="150" y="58" font-size="28" fill="#e0533d" font-family="sans-serif" font-weight="800">✕</text>`;
+    },
+    hero(o) {
+      const k = o.costume || { main: '#2f6f8f', trim: '#ffd23f' }, w = o.weapon || { col: '#a0743b' };
+      return `${shadow}
+        <path d="M150 178 L170 52" stroke="${w.col}" stroke-width="8" stroke-linecap="round"/><circle cx="171" cy="48" r="7" fill="${w.col}"/>
+        <path d="M80 182 v-30 M118 182 v-30" stroke="#3b2a1e" stroke-width="13" stroke-linecap="round"/>
+        <rect x="50" y="96" width="34" height="54" rx="10" fill="#8a5a33"/><path d="M56 104 h22" stroke="#6b4426" stroke-width="3"/>
+        <path d="M66 156 C62 120 70 96 100 96 C130 96 138 120 134 156Z" fill="${k.main}"/>
+        <path d="M86 98 l14 30 l14 -30" stroke="${k.trim}" stroke-width="6" fill="none"/>
+        <rect x="64" y="132" width="72" height="10" rx="4" fill="${k.trim}"/>
+        <circle cx="100" cy="76" r="27" fill="#ffd9b8"/>
+        <circle cx="90" cy="78" r="4" fill="#222"/><circle cx="111" cy="78" r="4" fill="#222"/>
+        <path d="M92 90 q8 6 16 0" stroke="#7a3b2b" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <ellipse cx="83" cy="86" rx="5" ry="3" fill="#ff9a8a" opacity=".6"/><ellipse cx="118" cy="86" rx="5" ry="3" fill="#ff9a8a" opacity=".6"/>
+        <path d="M44 66 L100 30 L156 66 Q100 58 44 66Z" fill="#e3c26b" stroke="#b8963f" stroke-width="3"/>
+        <path d="M70 52 L100 34 L130 52" stroke="#c9a54e" stroke-width="2" fill="none"/>
+        <path d="M134 112 q14 10 20 -4" stroke="${k.main}" stroke-width="11" stroke-linecap="round" fill="none"/>`;
+    }
+  };
+
+  window.ART = {
+    sprite(name, opt = {}) {
+      const f = S[name] || S.ghost;
+      return `<svg viewBox="0 0 200 200" class="sprite" aria-hidden="true">${f(Object.assign({ u: ++uid }, opt))}</svg>`;
+    },
+    /* latar battle per tempat */
+    scene(stage) {
+      const u = ++uid, sky = (stage && stage.sky) || ['#7fd3e6', '#fff1d6'], t = (stage && stage.scene) || 'castle';
+      const night = t === 'night';
+      let mid = '';
+      if (t === 'castle') mid = `<g fill="#2b2b38" opacity=".5"><rect x="610" y="150" width="120" height="70"/><path d="M590 150 h160 l-24 -26 h-112Z"/><rect x="630" y="100" width="80" height="26"/><path d="M612 100 h116 l-22 -26 h-72Z"/><rect x="650" y="56" width="40" height="20"/><path d="M636 56 h68 l-34 -26Z"/></g>`;
+      if (t === 'canal') mid = `<g>${[0, 1, 2, 3, 4].map(i => `<rect x="${430 + i * 70}" y="140" width="60" height="70" fill="#f7f4ec" stroke="#2b2b38" stroke-width="3"/><path d="M${424 + i * 70} 142 h72 l-10 -20 h-52Z" fill="#2b2b38"/><path d="M${430 + i * 70} 190 h60" stroke="#2b2b38" stroke-width="6" stroke-dasharray="6 6"/>`).join('')}</g><path d="M380 100 q10 40 -6 110 M396 100 q-30 40 -10 100" stroke="#5fa35a" stroke-width="4" fill="none"/>`;
+      if (t === 'port') mid = `<g><rect x="560" y="170" width="160" height="40" fill="#5b4a3a"/><path d="M590 170 v-60 l50 50Z" fill="#fff"/><rect x="586" y="110" width="4" height="60" fill="#5b4a3a"/></g><path d="M300 210 C330 120 420 100 470 160 L470 210Z" fill="#4f8a5a"/><path d="M386 118 h30 l-15 -14Z" fill="#9b3a2a"/>`;
+      if (t === 'night') mid = `${Array.from({ length: 40 }, (_, i) => `<circle cx="${(i * 97) % 800}" cy="${(i * 53) % 120 + 8}" r="${i % 3 ? 1.5 : 2.6}" fill="#fff" opacity=".9"/>`).join('')}<path d="M540 160 a40 40 0 0 1 80 0Z" fill="#dfe4ff"/><rect x="560" y="160" width="40" height="40" fill="#cfd5f5"/>`;
+      if (t === 'beach') mid = `<circle cx="420" cy="60" r="34" fill="#ffe680"/><path d="M0 214 q200 -20 400 0 t400 0 v60 h-800Z" fill="#f3dca0"/>`;
+      return `<svg viewBox="0 0 800 300" preserveAspectRatio="xMidYMax slice" class="scene" aria-hidden="true">
+        <defs><linearGradient id="sk${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>
+        <rect width="800" height="300" fill="url(#sk${u})"/>
+        ${night ? '<circle cx="120" cy="60" r="26" fill="#fff8d6"/>' : '<circle cx="120" cy="70" r="30" fill="#fff" opacity=".7"/>'}
+        <path d="M0 200 L120 110 L220 170 L340 90 L470 180 L600 120 L800 190 V300 H0Z" fill="${night ? '#3a3f7a' : '#9cc7b6'}" opacity=".8"/>
+        <path d="M0 220 L160 160 L300 210 L460 150 L640 210 L800 170 V300 H0Z" fill="${night ? '#2c2f60' : '#6fae8e'}"/>
+        <g transform="translate(${{castle:-260,canal:-120,port:-150,night:-170}[t]||0} 0)">${mid}</g>
+        <rect y="210" width="800" height="90" fill="${night ? '#24264d' : t === 'beach' ? '#4fc1e0' : t === 'canal' || t === 'port' ? '#4f9fc9' : '#8fc46a'}"/>
+        <path d="M0 236 q100 -10 200 0 t200 0 t200 0 t200 0" stroke="#fff" stroke-width="3" fill="none" opacity=".35"/>
+      </svg>`;
+    },
+    /* gambar kartu rekan */
+    card(c, opt = {}) {
+      const u = ++uid, R = window.WORLD.rarity[c.rar].color;
+      return `<svg viewBox="0 0 120 160" class="cardart" aria-hidden="true">
+        <defs><linearGradient id="cg${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.col}"/><stop offset="1" stop-color="#1d2340"/></linearGradient></defs>
+        <rect x="3" y="3" width="114" height="154" rx="12" fill="url(#cg${u})" stroke="${R}" stroke-width="6"/>
+        <circle cx="60" cy="66" r="38" fill="#fff" opacity=".16"/>
+        ${opt.evo ? `<circle cx="60" cy="66" r="44" fill="none" stroke="#ffd23f" stroke-width="3" stroke-dasharray="4 5"/>` : ''}
+        <text x="60" y="84" text-anchor="middle" font-size="50" font-weight="800" fill="#fff" font-family="'Dela Gothic One','M PLUS Rounded 1c',sans-serif">${c.glyph}</text>
+        <rect x="10" y="118" width="100" height="30" rx="8" fill="#000" opacity=".35"/>
+        <text x="60" y="139" text-anchor="middle" font-size="16" font-weight="800" fill="${R}" font-family="sans-serif">${c.rar}${opt.evo ? '✦' : ''}</text>
+      </svg>`;
+    },
+    chest() {
+      return `<svg viewBox="0 0 120 100" class="sprite" aria-hidden="true"><rect x="14" y="40" width="92" height="50" rx="6" fill="#a0612b" stroke="#5a3415" stroke-width="4"/><path d="M14 44 q46 -40 92 0Z" fill="#c07a38" stroke="#5a3415" stroke-width="4"/><rect x="52" y="46" width="16" height="20" rx="3" fill="#ffd23f" stroke="#a07a00" stroke-width="3"/><path d="M14 64 h92" stroke="#5a3415" stroke-width="4"/></svg>`;
+    }
+  };
+})();
+
+</script>
+<script>
+/* =========================================================
+   INTI GAME: alat bantu, suara, simpan/muat, SRS, level, misi.
+   ========================================================= */
+(function () {
+  const W = window.WORLD, C = window.N3;
+  const G = window.G = {};
+
+  /* ---------- alat bantu ---------- */
+  G.$ = s => document.querySelector(s);
+  G.esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /* {漢字|かんじ} -> <ruby> */
+  G.ruby = s => G.esc(s).replace(/\{([^|{}]+)\|([^{}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
+  G.plain = s => String(s).replace(/\{([^|{}]+)\|([^{}]+)\}/g, '$1');
+  G.shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  G.pick = a => a[Math.floor(Math.random() * a.length)];
+  const pad = n => String(n).padStart(2, '0');
+  G.dstr = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  G.today = () => G.dstr(new Date());
+  G.addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return G.dstr(new Date(y, m - 1, d + n)); };
+  G.diffDays = (a, b) => { const p = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).getTime(); }; return Math.round((p(b) - p(a)) / 864e5); };
+  G.qById = id => C.questions.find(q => q.id === id);
+  G.cardById = id => W.cards.find(c => c.id === id);
+  G.allStages = () => W.regions.filter(r => r.stages).flatMap(r => r.stages.map(s => Object.assign({ region: r }, s)));
+  G.stageById = id => G.allStages().find(s => s.id === id);
+
+  /* ---------- SUARA (dibuat langsung, tanpa file) ---------- */
+  let AC = null;
+  G.sfx = (type) => {
+    if (!G.S || !G.S.set.sound) return;
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === 'suspended') AC.resume();
+      const seq = {
+        ok: [[660, .08], [880, .12]], ng: [[220, .15], [160, .2]], hit: [[300, .05], [180, .08]],
+        crit: [[520, .05], [780, .05], [1040, .14]], lvl: [[523, .1], [659, .1], [784, .1], [1046, .25]],
+        coin: [[988, .06], [1318, .14]], tap: [[600, .04]], gacha: [[400, .08], [500, .08], [600, .08], [800, .2]],
+        ssr: [[523, .1], [784, .1], [1046, .1], [1318, .1], [1568, .3]], boss: [[110, .25], [98, .35]], pop: [[900, .03], [500, .04]]
+      }[type] || [[600, .05]];
+      let t = AC.currentTime;
+      seq.forEach(([f, d]) => {
+        const o = AC.createOscillator(), gn = AC.createGain();
+        o.type = type === 'ng' || type === 'boss' ? 'sawtooth' : type === 'hit' ? 'square' : 'triangle';
+        o.frequency.setValueAtTime(f, t); gn.gain.setValueAtTime(.0001, t);
+        gn.gain.exponentialRampToValueAtTime(.18, t + .01); gn.gain.exponentialRampToValueAtTime(.0001, t + d);
+        o.connect(gn).connect(AC.destination); o.start(t); o.stop(t + d + .02); t += d * .9;
+      });
+    } catch (e) { }
+  };
+
+  /* ---------- SIMPAN / MUAT ---------- */
+  const KEY = 'n3rpg.save.v1';
+  G.fresh = () => ({
+    v: 1, savedAt: 0, created: G.today(), name: 'Pengembara', lv: 1, exp: 0, coins: 150,
+    items: { onigiri: 2, ocha: 1, ticket: 1, omamori: 0 }, weapon: 'w_stick', costume: 'k_travel', owned: { w_stick: 1, k_travel: 1 },
+    cleared: {}, pat: {}, qs: {}, wrong: {}, flagged: {}, cards: {}, party: [], mons: {}, souv: {}, ach: {},
+    day: { date: G.today(), answered: 0, correct: 0, combo: 0, defeat: 0, scroll: 0, revenge: 0, claimed: {}, bonus: false },
+    streak: { n: 0, best: 0, last: null }, login: { last: null, idx: 0 },
+    stats: { answered: 0, correct: 0, maxCombo: 0, uniques: {}, revenged: 0, gacha: 0 },
+    set: { furi: true, sound: true }, seenIntro: false
+  });
+  const merge = (base, s) => { for (const k in base) if (s[k] === undefined) s[k] = base[k]; else if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) merge(base[k], s[k]); return s; };
+  G.load = () => {
+    let s = null;
+    try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
+    G.S = s && s.v ? merge(G.fresh(), s) : G.fresh();
+  };
+  let cloudRef = null, cloudBusy = false, cloudDirty = false, cloudTimer = null;
+  G.save = () => {
+    G.S.savedAt = Date.now();
+    try { localStorage.setItem(KEY, JSON.stringify(G.S)); } catch (e) { }
+    if (cloudRef) { cloudDirty = true; clearTimeout(cloudTimer); cloudTimer = setTimeout(cloudPush, 3000); }
+  };
+  async function cloudPush() {
+    if (!cloudRef || cloudBusy || !cloudDirty) return;
+    cloudBusy = true; cloudDirty = false;
+    try { await cloudRef.set({ json: JSON.stringify(G.S), savedAt: G.S.savedAt }); G.cloudOk = true; }
+    catch (e) { G.cloudOk = false; }
+    cloudBusy = false;
+    if (cloudDirty) cloudTimer = setTimeout(cloudPush, 3000);
+  }
+  /* sinkron cloud (hanya saat dibuka sebagai artifact Claude) */
+  G.initCloud = async (onLoaded) => {
+    try {
+      if (!window.claude || !window.claude.use) return;
+      const db = await window.claude.use('db'), user = await window.claude.use('user');
+      if (!db || !user) return;
+      const id = await user.id();
+      if (!id) return;
+      const ref = db.collection('data/users/' + id).doc('save');
+      const snap = await Promise.race([ref.get(), new Promise((_, rej) => setTimeout(() => rej('timeout'), 10000))]);
+      if (snap.exists) {
+        const d = snap.data();
+        if (d && d.savedAt > (G.S.savedAt || 0) && !(snap.metadata && snap.metadata.fromCache)) {
+          const s = JSON.parse(d.json);
+          G.S = merge(G.fresh(), s);
+          try { localStorage.setItem(KEY, JSON.stringify(G.S)); } catch (e) { }
+          onLoaded && onLoaded();
+        }
+      }
+      cloudRef = ref; G.cloudOk = true; cloudDirty = true; cloudPush();
+    } catch (e) { }
+  };
+  G.exportCode = () => btoa(unescape(encodeURIComponent(JSON.stringify(G.S))));
+  G.importCode = (txt) => {
+    txt = String(txt).trim();
+    let obj;
+    try { obj = JSON.parse(txt); } catch (e) { obj = JSON.parse(decodeURIComponent(escape(atob(txt)))); }
+    if (!obj || !obj.v) throw new Error('bukan data game');
+    G.S = merge(G.fresh(), obj); G.save();
+  };
+
+  /* ---------- HARI BARU, LOGIN, STREAK ---------- */
+  G.rollDay = () => {
+    const S = G.S, t = G.today();
+    if (S.day.date !== t) S.day = { date: t, answered: 0, correct: 0, combo: 0, defeat: 0, scroll: 0, revenge: 0, claimed: {}, bonus: false };
+    /* streak: tampilkan 0 kalau sudah terputus lebih dari jatah libur */
+    return S.login.last !== t;
+  };
+  G.claimLogin = () => {
+    const S = G.S, t = G.today();
+    if (S.login.last === t) return null;
+    const r = W.loginRewards[S.login.idx % W.loginRewards.length];
+    S.login.idx++; S.login.last = t;
+    if (r.coins) S.coins += r.coins;
+    if (r.item) S.items[r.item] = (S.items[r.item] || 0) + r.n;
+    G.save();
+    return r;
+  };
+  G.streakState = () => {
+    const S = G.S; if (!S.streak.last) return { n: 0, safe: true };
+    const gap = G.diffDays(S.streak.last, G.today());
+    if (gap <= 2) return { n: S.streak.n, safe: true, gap };
+    if (gap === 3 && S.items.omamori > 0) return { n: S.streak.n, safe: true, gap, omamori: true };
+    return { n: 0, safe: false, gap };
+  };
+  function targetMet() {
+    const S = G.S, t = G.today();
+    if (S.streak.last === t) return;
+    const gap = S.streak.last ? G.diffDays(S.streak.last, t) : 99;
+    if (gap === 1 || gap === 2) S.streak.n++;            /* libur 1 hari = aman */
+    else if (gap === 3 && S.items.omamori > 0) { S.items.omamori--; S.streak.n++; G.toast('Omamori menjaga streak-mu!'); }
+    else S.streak.n = 1;
+    S.streak.last = t; S.streak.best = Math.max(S.streak.best, S.streak.n);
+    G.toast(`Target harian tercapai! Streak ${S.streak.n} hari`);
+    G.sfx('lvl');
+    if (S.streak.n >= 3) G.unlockAch('streak3');
+    if (S.streak.n >= 7) G.unlockAch('streak7');
+  }
+
+  /* ---------- STATISTIK PEMAIN ---------- */
+  G.expNeed = lv => 60 + lv * 40;
+  G.partyPower = () => {
+    const p = { atk: 0, crit: 0, hp: 0, heal: 0, time: 0, coin: 0, exp: 0, skill: 0, shield: 0 };
+    G.S.party.forEach(id => {
+      const c = G.cardById(id), o = G.S.cards[id]; if (!c || !o) return;
+      const m = (1 + .15 * (o.lv - 1)) * (o.evo ? 1.5 : 1);
+      for (const k in c.power) p[k] += (k === 'skill' || k === 'shield') ? c.power[k] + (o.evo ? 1 : 0) : Math.round(c.power[k] * m);
+    });
+    return p;
+  };
+  G.stats = () => {
+    const S = G.S, p = G.partyPower();
+    const w = W.shop.weapons.find(x => x.id === S.weapon) || W.shop.weapons[0];
+    const k = W.shop.costumes.find(x => x.id === S.costume) || W.shop.costumes[0];
+    return {
+      maxHp: 100 + (S.lv - 1) * 8 + k.hp + p.hp, atk: Math.round((22 + (S.lv - 1) * 3 + w.atk) * (1 + p.atk / 100)),
+      crit: 8 + k.crit + p.crit, time: k.time + p.time, heal: p.heal, shield: p.shield, skill: 2 + p.skill,
+      coin: p.coin, exp: p.exp, weapon: w, costume: k
+    };
+  };
+  G.gainExp = n => {
+    const S = G.S; let ups = 0;
+    S.exp += n;
+    while (S.exp >= G.expNeed(S.lv)) { S.exp -= G.expNeed(S.lv); S.lv++; ups++; }
+    if (S.lv >= 5) G.unlockAch('lv5');
+    if (S.lv >= 10) G.unlockAch('lv10');
+    return ups;
+  };
+
+  /* ---------- PENGULANGAN BERJARAK (1, 3, 7, 14 hari) ---------- */
+  G.SRS = [1, 3, 7, 14];
+  G.learnPatterns = (week, day) => {
+    const l = C.lessons[week + '-' + day]; if (!l) return;
+    const t = G.today();
+    l.patterns.forEach(p => { if (!G.S.pat[p.id]) G.S.pat[p.id] = { learned: t, step: 0, due: G.addDays(t, 1) }; });
+  };
+  G.duePatterns = () => {
+    const t = G.today();
+    return Object.keys(G.S.pat).filter(id => { const p = G.S.pat[id]; return p.due && p.due <= t; });
+  };
+  G.stageCleared = id => !!G.S.cleared[id];
+  /* soal yang sudah "terbuka" (stage-nya sudah dimainkan/selesai) */
+  G.openQuestions = () => C.questions.filter(q => {
+    const st = G.allStages().find(s => s.region.week === q.week && s.day === q.day);
+    return st && G.stageCleared(st.id);
+  });
+  G.questionsForPatterns = (pids, n, exclude = []) => {
+    const pool = G.openQuestions().filter(q => q.pat.some(p => pids.includes(p)) && !exclude.includes(q.id));
+    /* utamakan yang jarang benar */
+    const score = q => { const r = G.S.qs[q.id]; return r ? (r.ok - r.ng * 2) + Math.random() * 1.5 : -1 + Math.random(); };
+    const picked = [], used = new Set();
+    for (const pid of G.shuffle(pids)) {
+      const c = pool.filter(q => q.pat.includes(pid) && !used.has(q.id)).sort((a, b) => score(a) - score(b))[0];
+      if (c && picked.length < n) { picked.push(c); used.add(c.id); }
+    }
+    pool.filter(q => !used.has(q.id)).sort((a, b) => score(a) - score(b)).forEach(q => { if (picked.length < n) { picked.push(q); used.add(q.id); } });
+    return picked;
+  };
+
+  /* ---------- CATAT JAWABAN ---------- */
+  G.record = (q, ok, ctx = {}) => {
+    const S = G.S, t = G.today();
+    const r = S.qs[q.id] = S.qs[q.id] || { seen: 0, ok: 0, ng: 0, streak: 0 };
+    r.seen++; ok ? (r.ok++, r.streak++) : (r.ng++, r.streak = 0, r.lastNg = t);
+    S.day.answered++; S.stats.answered++;
+    if (ok) { S.day.correct++; S.stats.correct++; }
+    if (S.stats.answered >= 100) G.unlockAch('q100');
+    /* daftar dendam */
+    if (!ok) { const w = S.wrong[q.id] = S.wrong[q.id] || { n: 0, av: 0 }; w.n++; w.av = 0; }
+    else if (S.wrong[q.id]) {
+      const w = S.wrong[q.id]; w.av++;
+      if (ctx.mode === 'revenge') { S.day.revenge++; }
+      if (w.av >= 2) { delete S.wrong[q.id]; S.stats.revenged++; if (S.stats.revenged >= 10) G.unlockAch('revenge10'); }
+    }
+    /* SRS pola */
+    if (ctx.review) q.pat.forEach(pid => {
+      const p = S.pat[pid]; if (!p || !p.due || p.due > t) return;
+      if (ok) { p.step++; p.due = p.step >= G.SRS.length ? null : G.addDays(p.learned, G.SRS[p.step]); if (p.due && p.due <= t) p.due = G.addDays(t, 1); }
+      else p.due = G.addDays(t, 1);
+    });
+    if (S.day.answered === 10) targetMet();
+    G.save();
+  };
+
+  /* ---------- ACHIEVEMENT & MISI ---------- */
+  G.unlockAch = id => {
+    const S = G.S; if (S.ach[id]) return;
+    const a = W.achievements.find(x => x.id === id); if (!a) return;
+    S.ach[id] = G.today(); S.coins += a.reward;
+    G.toast(`Achievement: ${a.name} (+${a.reward} koin)`); G.sfx('coin'); G.save();
+  };
+  G.missionProgress = m => {
+    const d = G.S.day;
+    return { answer10: d.answered, correct8: d.correct, combo5: d.combo, defeat3: d.defeat, scroll1: d.scroll, revenge1: d.revenge }[m.id] || 0;
+  };
+  G.missionsClaimable = () => W.missions.filter(m => !G.S.day.claimed[m.id] && G.missionProgress(m) >= m.goal).length +
+    ((!G.S.day.bonus && W.missions.every(m => G.S.day.claimed[m.id])) ? 1 : 0);
+
+  /* ---------- KARTU / GACHA ---------- */
+  G.rollRarity = (minR) => {
+    const order = ['N', 'R', 'SR', 'SSR'];
+    let x = Math.random() * 100, r = 'N';
+    for (const k of ['SSR', 'SR', 'R', 'N']) { if (x < W.rarity[k].rate) { r = k; break; } x -= W.rarity[k].rate; }
+    if (minR && order.indexOf(r) < order.indexOf(minR)) r = minR;
+    return r;
+  };
+  G.pull = (n) => {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const r = G.rollRarity(n === 10 && i === 9 && !out.some(c => c.rar !== 'N') ? 'R' : null);
+      const c = G.pick(W.cards.filter(x => x.rar === r));
+      const own = G.S.cards[c.id];
+      const isNew = !own;
+      if (own) own.n++; else G.S.cards[c.id] = { n: 0, lv: 1, evo: 0 };
+      if (isNew && G.S.party.length < 3) G.S.party.push(c.id);
+      out.push(Object.assign({ isNew }, c));
+      if (r === 'SR' || r === 'SSR') G.unlockAch('sr1');
+    }
+    G.S.stats.gacha += n; G.unlockAch('gacha1'); G.save();
+    return out;
+  };
+
+  /* ---------- PESAN SINGKAT ---------- */
+  G.toast = (msg) => {
+    const box = G.$('#toasts'); if (!box) return;
+    const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
+    box.appendChild(el); setTimeout(() => el.classList.add('out'), 2600); setTimeout(() => el.remove(), 3200);
+  };
+})();
+
+</script>
+<script>
+/* =========================================================
+   BATTLE: karakter & monster di kiri, soal di kanan.
+   G.startBattle({mode, stage, queue, enemies, title})
+   mode: 'stage' | 'review' | 'revenge'
+   ========================================================= */
+(function () {
+  const W = window.WORLD, C = window.N3, G = window.G;
+  let B = null;
+
+  const TIME = { choice: 45, order: 75, text: 60 };
+
+  G.startBattle = (cfg) => {
+    const st = G.stats();
+    B = Object.assign({
+      queue: [], enemies: [], ei: 0, hp: st.maxHp + (cfg.hpBonus || 0), maxHp: st.maxHp + (cfg.hpBonus || 0),
+      atk: Math.round(st.atk * (cfg.atkMult || 1)), crit: st.crit, combo: 0, maxCombo: 0, correct: 0, answered: 0, firstTry: 0, firstTotal: 0,
+      skills: { hint: st.skill, fifty: st.skill, time: st.skill }, shield: st.shield, heal: st.heal, timeBonus: st.time,
+      reasked: new Set(), gotExp: 0, gotCoins: 0, defeated: [], st, locked: false, reviewIds: new Set(cfg.reviewIds || [])
+    }, cfg);
+    B.reviewIds = new Set(cfg.reviewIds || []);
+    const total = B.queue.length;
+    /* HP musuh: total kira-kira 1,35 × jumlah soal × serangan dasar (combo & kritikal mempercepat) */
+    const weights = B.enemies.map(e => e.w || 1), sw = weights.reduce((a, b) => a + b, 0);
+    B.enemies = B.enemies.map((e, i) => {
+      const def = e.unique ? W.uniques[e.key] : W.monsters[e.key];
+      const max = Math.max(B.atk, Math.round(B.atk * total * 1.7 * weights[i] / sw));
+      return Object.assign({ def, hp: max, max, revives: 0 }, e);
+    });
+    G.show('battle');
+    renderShell();
+    spawn(0);
+  };
+
+  function renderShell() {
+    const el = G.$('#battle');
+    el.innerHTML = `
+      <div class="arena">
+        ${ART.scene(B.stage)}
+        <div class="hud hud-enemy"><b id="eName"></b><div class="bar"><i id="eHp"></i></div><small id="eAbility"></small></div>
+        <div class="bubble" id="bubble"></div>
+        <div class="fighter enemy" id="enemy"></div>
+        <div class="fighter hero" id="hero">${ART.sprite('hero', { costume: B.st.costume, weapon: B.st.weapon })}</div>
+        <div class="hud hud-hero"><b>${G.esc(G.S.name)} · Lv ${G.S.lv}</b><div class="bar hp"><i id="pHp"></i></div><small id="pHpT"></small></div>
+        <div class="combo" id="combo"></div>
+        <div id="fx"></div>
+      </div>
+      <div class="qpanel">
+        <div class="qtop">
+          <span class="qcount" id="qCount"></span>
+          <div class="timer"><i id="tBar"></i></div>
+          <button class="chip" id="bFuri" title="Furigana">ふ</button>
+          <button class="chip" id="bFlee" title="Keluar">✕</button>
+        </div>
+        <div class="qbody" id="qBody"></div>
+        <div class="tools">
+          <button class="skill" data-s="hint"><b>ヒント</b><span>Petunjuk</span><em></em></button>
+          <button class="skill" data-s="fifty"><b>50:50</b><span>Buang 2</span><em></em></button>
+          <button class="skill" data-s="time"><b>+20s</b><span>Waktu</span><em></em></button>
+          <button class="skill item" data-i="onigiri"><b>おにぎり</b><span>HP +40</span><em></em></button>
+          <button class="skill item" data-i="ocha"><b>お茶</b><span>Skill +1</span><em></em></button>
+        </div>
+        <div class="feedback" id="fb" hidden></div>
+      </div>`;
+    G.$('#bFuri').onclick = () => { G.S.set.furi = !G.S.set.furi; G.applyFuri(); G.save(); };
+    G.$('#bFlee').onclick = () => G.modal(`<h3>Keluar dari battle?</h3><p>EXP dan koin yang sudah didapat tetap tersimpan. Jawabanmu juga sudah tercatat.</p>
+      <div class="row"><button class="btn" data-close>Lanjut bertarung</button><button class="btn ghost" id="mFlee">Keluar</button></div>`, m => {
+      m.querySelector('#mFlee').onclick = () => { G.closeModal(); endBattle(false, true); };
+    });
+    el.querySelectorAll('.skill[data-s]').forEach(b => b.onclick = () => useSkill(b.dataset.s));
+    el.querySelectorAll('.skill[data-i]').forEach(b => b.onclick = () => useItem(b.dataset.i));
+    updHud();
+  }
+
+  function updHud() {
+    const e = B.enemies[B.ei];
+    if (e) { G.$('#eName').textContent = e.def.name + (e.def.boss ? ' — BOS' : ''); G.$('#eHp').style.width = Math.max(0, e.hp / e.max * 100) + '%'; }
+    G.$('#pHp').style.width = Math.max(0, B.hp / B.maxHp * 100) + '%';
+    G.$('#pHpT').textContent = `HP ${Math.max(0, Math.round(B.hp))}/${B.maxHp}` + (B.shield ? ` · Perisai ${B.shield}` : '');
+    G.$('#combo').innerHTML = B.combo >= 2 ? `<b>${B.combo}</b> COMBO` : '';
+    document.querySelectorAll('.skill[data-s]').forEach(b => {
+      const n = B.skills[b.dataset.s]; b.querySelector('em').textContent = n; b.disabled = n <= 0 || B.locked;
+    });
+    document.querySelectorAll('.skill[data-i]').forEach(b => {
+      const n = G.S.items[b.dataset.i] || 0; b.querySelector('em').textContent = n; b.disabled = n <= 0 || B.locked;
+    });
+  }
+
+  function taunt(e) {
+    const t = G.pick(e.def.taunts), bb = G.$('#bubble');
+    bb.innerHTML = `<span lang="ja">${G.esc(t[0])}</span><small>${G.esc(t[1])}</small>`;
+    bb.classList.remove('show'); void bb.offsetWidth; bb.classList.add('show');
+  }
+
+  function spawn(i) {
+    B.ei = i;
+    const e = B.enemies[i];
+    const box = G.$('#enemy');
+    box.className = 'fighter enemy appear' + (e.def.boss ? ' boss' : '') + (e.unique ? ' unique' : '');
+    box.innerHTML = ART.sprite(e.def.art);
+    G.$('#eAbility').textContent = e.unique ? 'Jurus: ' + e.def.ability : e.def.boss ? 'Bos wilayah!' : '';
+    if (e.def.boss) G.sfx('boss');
+    /* Daruma: masukkan soal yang dulu salah */
+    if (e.key === 'daruma') {
+      const ids = G.shuffle(Object.keys(G.S.wrong)).slice(0, 2);
+      e.need = new Set(ids); e.ok = ids.length === 0;
+      ids.slice().reverse().forEach(id => { const q = G.qById(id); if (q) B.queue.unshift(q); });
+    }
+    if (e.unique) G.toast(`Musuh unik muncul: ${e.def.name}!`);
+    updHud(); taunt(e);
+    setTimeout(() => box.classList.remove('appear'), 900);
+    setTimeout(nextQ, 650);
+  }
+
+  /* ---------- SOAL ---------- */
+  function nextQ() {
+    if (!B) return;
+    let q = B.queue.shift();
+    if (!q) { /* soal habis: ambil soal yang sudah terbuka */
+      const pool = G.openQuestions().filter(x => x.type !== 'text');
+      q = pool.length ? G.pick(pool) : null;
+      if (!q) { const e = B.enemies[B.ei]; e.hp = 0; return enemyDown(true); }
+    }
+    B.q = q; B.sel = null; B.order = []; B.removed = new Set(); B.locked = false; B.extraTime = 0;
+    const e = B.enemies[B.ei];
+    let tmax = (TIME[q.type] || 45) + B.timeBonus;
+    if (e.key === 'mager') tmax = Math.round(tmax * .5);
+    B.tmax = tmax; B.tleft = tmax;
+    G.$('#qCount').textContent = `Sisa soal ${B.queue.length + 1}` + (B.reviewIds.has(q.id) ? ' · ulangan' : '');
+    renderQ();
+    if (e.key === 'slime' && Math.random() < .65) popups();
+    startTimer();
+    updHud();
+  }
+
+  function renderQ() {
+    const q = B.q, box = G.$('#qBody');
+    const tag = { choice: 'Isi rumpang', order: q.star != null ? 'Susun kalimat ★' : 'Susun kalimat', text: 'Tata bahasa dalam teks' }[q.type];
+    let h = `<div class="qtag">${tag}<span>${G.esc(q.src)}</span></div>`;
+    if (q.type === 'choice') {
+      h += `<p class="qtext" lang="ja">${G.ruby(q.q)}</p><div class="opts">` +
+        q.opts.map((o, i) => `<button class="opt" data-i="${i}" lang="ja"${B.removed.has(i) ? ' disabled style="visibility:hidden"' : ''}><span>${i + 1}</span>${G.ruby(o)}</button>`).join('') + '</div>';
+    } else if (q.type === 'text') {
+      const p = C.passages[q.passage];
+      const txt = G.ruby(p.text).replace(/\[(\d+)\]/g, (m, n) => {
+        const nn = +n;
+        if (nn === q.blank) return `<mark class="blank cur">${nn}</mark>`;
+        const done = B.textDone && B.textDone[q.passage + nn];
+        return done ? `<mark class="blank done">${G.ruby(done)}</mark>` : `<mark class="blank">${nn}</mark>`;
+      });
+      h += `<div class="passage" lang="ja">${txt}</div><p class="qtext small">Pilih untuk kotak <b>${q.blank}</b>:</p><div class="opts">` +
+        q.opts.map((o, i) => `<button class="opt" data-i="${i}" lang="ja"${B.removed.has(i) ? ' disabled style="visibility:hidden"' : ''}><span>${i + 1}</span>${G.ruby(o)}</button>`).join('') + '</div>';
+    } else {
+      const slots = [0, 1, 2, 3].map(i => {
+        const t = B.order[i];
+        return `<button class="slot${q.star === i ? ' star' : ''}${t != null ? ' full' : ''}" data-s="${i}" lang="ja">${t != null ? G.ruby(q.tiles[t]) : (q.star === i ? '★' : '')}</button>`;
+      }).join('');
+      h += `<p class="qtext order" lang="ja">${G.ruby(q.pre)} ${slots} ${G.ruby(q.post)}</p>
+        <p class="hintline">Tepuk potongan di bawah sesuai urutan. Tepuk kotak untuk membatalkan.</p>
+        <div class="tiles">${q.tiles.map((t, i) => `<button class="tile" data-t="${i}" lang="ja" ${B.order.includes(i) ? 'disabled' : ''}><span>${i + 1}</span>${G.ruby(t)}</button>`).join('')}</div>
+        <button class="btn big" id="oCheck" ${B.order.filter(x => x != null).length < 4 ? 'disabled' : ''}>Cek jawaban</button>`;
+    }
+    if (B.hintText) h += `<div class="hintbox">${B.hintText}</div>`;
+    box.innerHTML = h;
+    box.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(+b.dataset.i));
+    box.querySelectorAll('.tile').forEach(b => b.onclick = () => {
+      G.sfx('tap'); const i = B.order.findIndex(x => x == null); if (i >= 0) B.order[i] = +b.dataset.t; else if (B.order.length < 4) B.order.push(+b.dataset.t); renderQ();
+    });
+    box.querySelectorAll('.slot.full').forEach(b => b.onclick = () => { if (B.locked) return; G.sfx('tap'); B.order[+b.dataset.s] = null; renderQ(); });
+    const oc = box.querySelector('#oCheck'); if (oc) oc.onclick = () => answer(B.order.slice());
+    G.applyFuri();
+  }
+
+  function popups() {
+    const msgs = ['LINE: Besok bisa ganti shift?', 'Promo konbini: onigiri 100 yen!', 'Grup kantor: 12 pesan baru', 'Video kucing lucu untukmu!', 'Baterai 15%', 'Diskon game -80%!'];
+    const box = G.$('#qBody');
+    G.shuffle(msgs).slice(0, 2 + Math.floor(Math.random() * 2)).forEach((m, i) => {
+      const p = document.createElement('button');
+      p.className = 'popup'; p.style.top = (8 + i * 26 + Math.random() * 10) + '%'; p.style.left = (6 + Math.random() * 40) + '%';
+      p.innerHTML = `<b>Notifikasi</b>${G.esc(m)}<small>tepuk untuk tutup</small>`;
+      p.onclick = (ev) => { ev.stopPropagation(); G.sfx('pop'); p.remove(); };
+      box.appendChild(p);
+    });
+  }
+
+  /* ---------- TIMER ---------- */
+  function startTimer() {
+    clearInterval(B.tick);
+    const bar = G.$('#tBar');
+    B.tick = setInterval(() => {
+      if (!B || B.locked || G.modalOpen()) return;
+      B.tleft -= .1;
+      bar.style.width = Math.max(0, B.tleft / B.tmax * 100) + '%';
+      bar.classList.toggle('low', B.tleft < 8);
+      if (B.tleft <= 0) { clearInterval(B.tick); answer(null, true); }
+    }, 100);
+  }
+
+  /* ---------- SKILL & ITEM ---------- */
+  function useSkill(s) {
+    if (!B || B.locked || B.skills[s] <= 0) return;
+    const q = B.q;
+    if (s === 'hint') {
+      const p = C.patterns[q.pat[0]];
+      B.hintText = p ? `<b>Petunjuk:</b> ${G.esc(p.name)} — <span lang="ja">${G.ruby(p.sambung)}</span>` : 'Baca kalimatnya pelan-pelan.';
+      if (q.type === 'order' && B.order.filter(x => x != null).length === 0) B.order = [q.order[0]];
+    } else if (s === 'fifty') {
+      if (q.type === 'order') B.order = [q.order[0], q.order[1]];
+      else {
+        const wrong = q.opts.map((_, i) => i).filter(i => i !== q.ans && !B.removed.has(i));
+        if (wrong.length < 2) { G.toast('Soal ini hanya punya 2 pilihan. Pakai Petunjuk saja.'); return; }
+        G.shuffle(wrong).slice(0, 2).forEach(i => B.removed.add(i));
+      }
+    } else if (s === 'time') { B.tleft = Math.min(B.tmax + 20, B.tleft + 20); B.tmax = Math.max(B.tmax, B.tleft); }
+    B.skills[s]--; G.sfx('pop'); renderQ(); updHud();
+  }
+  function useItem(id) {
+    if (!B || B.locked || !(G.S.items[id] > 0)) return;
+    G.S.items[id]--;
+    if (id === 'onigiri') { B.hp = Math.min(B.maxHp, B.hp + 40); float('+40', 'heal', true); }
+    if (id === 'ocha') { for (const k in B.skills) B.skills[k]++; G.toast('Semua skill +1'); }
+    G.sfx('coin'); G.save(); updHud();
+  }
+
+  /* ---------- MENJAWAB ---------- */
+  function answer(sel, timeout) {
+    if (!B || B.locked) return;
+    B.locked = true; clearInterval(B.tick);
+    const q = B.q, e = B.enemies[B.ei];
+    const ok = !timeout && (q.type === 'order' ? sel.every((v, i) => v === q.order[i]) : sel === q.ans);
+    const first = !B.reasked.has(q.id);
+    if (first) { B.firstTotal++; if (ok) B.firstTry++; }
+    B.answered++;
+    G.record(q, ok, { mode: B.mode, review: B.reviewIds.has(q.id) || B.mode === 'review' });
+    if (q.type === 'text') { B.textDone = B.textDone || {}; B.textDone[q.passage + q.blank] = q.opts[q.ans]; }
+
+    /* tandai pilihan */
+    document.querySelectorAll('.opt').forEach(b => { const i = +b.dataset.i; if (i === q.ans) b.classList.add('right'); else if (i === sel) b.classList.add('wrong'); b.disabled = true; });
+    document.querySelectorAll('.tile,.slot,#oCheck').forEach(b => b.disabled = true);
+    const pop = document.querySelectorAll('.popup'); pop.forEach(p => p.remove());
+
+    let msg = '';
+    if (ok) {
+      B.correct++; B.combo++; B.maxCombo = Math.max(B.maxCombo, B.combo);
+      G.S.day.combo = Math.max(G.S.day.combo, B.combo); G.S.stats.maxCombo = Math.max(G.S.stats.maxCombo, B.combo);
+      if (B.combo >= 10) G.unlockAch('combo10');
+      const crit = Math.random() * 100 < B.crit || B.combo % 5 === 0;
+      const dmg = Math.round(B.atk * (1 + .1 * Math.min(B.combo - 1, 10)) * (crit ? 2 : 1) * (.9 + Math.random() * .2));
+      e.hp -= dmg;
+      /* musuh terakhir bertahan sampai semua soal stage terjawab */
+      if (B.ei === B.enemies.length - 1 && B.queue.length > 0) e.hp = Math.max(e.hp, Math.max(1, Math.round(e.max * .03 * B.queue.length)));
+      if (e.need && e.need.has(q.id)) { e.ok = true; msg = 'Kesalahan lama terbalas! Daruma mulai retak.'; }
+      const xp = Math.round((10 + Math.min(B.combo, 10)) * (1 + B.st.exp / 100));
+      B.gotExp += xp; B.gotCoins += Math.round(4 * (1 + B.st.coin / 100));
+      if (B.heal) B.hp = Math.min(B.maxHp, B.hp + B.heal);
+      hit(dmg, crit);
+      G.sfx(crit ? 'crit' : 'ok');
+    } else {
+      B.combo = 0;
+      if (first && !B.reasked.has(q.id) && B.mode !== 'review') { B.reasked.add(q.id); B.queue.push(q); }
+      if (B.shield > 0) { B.shield--; float('Perisai!', 'heal', true); }
+      else {
+        const dmg = Math.round(e.def.atk * (e.def.boss ? 1.2 : 1));
+        B.hp -= dmg; hurt(dmg);
+      }
+      taunt(e); G.sfx('ng');
+      if (timeout) msg = 'Waktu habis!';
+    }
+    updHud();
+    showFeedback(q, ok, msg);
+  }
+
+  function correctText(q) {
+    if (q.type === 'order') return `${G.ruby(q.pre)} <u>${q.order.map(i => G.ruby(q.tiles[i])).join(' ')}</u> ${G.ruby(q.post)}` +
+      (q.star != null ? `<br><small>★ = ${q.order[q.star] + 1}. ${G.ruby(q.tiles[q.order[q.star]])}</small>` : '');
+    return `${q.ans + 1}. ${G.ruby(q.opts[q.ans])}`;
+  }
+
+  function showFeedback(q, ok, msg) {
+    const fb = G.$('#fb');
+    fb.hidden = false;
+    fb.className = 'feedback ' + (ok ? 'good' : 'bad');
+    fb.innerHTML = `
+      <div class="fbhead">${ok ? '正解！ Benar!' : 'ざんねん… Salah'}${msg ? `<small>${G.esc(msg)}</small>` : ''}</div>
+      <div class="fbans" lang="ja"><span>Jawaban:</span> ${correctText(q)}</div>
+      <p class="fbexp">${G.esc(q.exp)}</p>
+      <div class="fbfoot"><small>Sumber: ${G.esc(q.src)}</small>
+        <button class="btn ghost small" id="flagBtn">${G.S.flagged[q.id] ? 'Sudah ditandai' : 'Soal ini salah?'}</button>
+        <button class="btn big" id="nextBtn">Lanjut</button></div>`;
+    G.applyFuri();
+    G.$('#flagBtn').onclick = () => G.flagDialog(q, () => { G.$('#flagBtn').textContent = 'Sudah ditandai'; });
+    G.$('#nextBtn').onclick = () => { fb.hidden = true; B.hintText = null; afterAnswer(); };
+  }
+
+  function afterAnswer() {
+    const e = B.enemies[B.ei];
+    G.$('#qBody').innerHTML = '<p class="wait">…</p>';
+    if (B.hp <= 0) return endBattle(false);
+    if (e.hp <= 0) return enemyDown();
+    nextQ();
+  }
+
+  function enemyDown(fled) {
+    const e = B.enemies[B.ei];
+    if (e.key === 'daruma' && !e.ok && e.revives < 2 && !fled) {
+      e.revives++; e.hp = Math.round(e.max * .5);
+      const box = G.$('#enemy'); box.classList.add('revive'); setTimeout(() => box.classList.remove('revive'), 900);
+      G.toast('Daruma bangkit lagi! Jawab benar soal lamamu!');
+      const id = [...e.need][0]; const q = id && G.qById(id); if (q) B.queue.unshift(q);
+      updHud(); taunt(e); return setTimeout(nextQ, 700);
+    }
+    const box = G.$('#enemy'); box.classList.add('dead');
+    if (!fled) {
+      B.defeated.push(e.key);
+      G.S.mons[e.key] = (G.S.mons[e.key] || 0) + 1; G.S.day.defeat++;
+      if (e.unique) { G.S.stats.uniques[e.key] = 1; if (Object.keys(G.S.stats.uniques).length >= 3) G.unlockAch('unique3'); }
+      B.gotCoins += e.def.boss ? 150 : 20; B.gotExp += e.def.boss ? 120 : 25;
+      G.sfx('coin');
+    } else G.toast(`${e.def.name} kabur!`);
+    G.save();
+    setTimeout(() => {
+      if (B.ei + 1 < B.enemies.length) spawn(B.ei + 1); else endBattle(true);
+    }, 900);
+  }
+
+  /* ---------- EFEK ---------- */
+  function float(txt, cls, onHero) {
+    const fx = G.$('#fx'); if (!fx) return;
+    const d = document.createElement('div'); d.className = 'dmg ' + cls + (onHero ? ' onhero' : ''); d.textContent = txt;
+    fx.appendChild(d); setTimeout(() => d.remove(), 1200);
+  }
+  function hit(dmg, crit) {
+    const h = G.$('#hero'), en = G.$('#enemy');
+    h.classList.remove('lunge'); void h.offsetWidth; h.classList.add('lunge');
+    setTimeout(() => { en.classList.remove('hit'); void en.offsetWidth; en.classList.add('hit'); float((crit ? 'KRITIKAL! ' : '') + dmg, crit ? 'crit' : 'norm'); G.sfx('hit'); }, 220);
+    if (crit) { const a = document.querySelector('.arena'); a.classList.remove('flash'); void a.offsetWidth; a.classList.add('flash'); }
+  }
+  function hurt(dmg) {
+    const h = G.$('#hero'), en = G.$('#enemy');
+    en.classList.remove('lunge-l'); void en.offsetWidth; en.classList.add('lunge-l');
+    setTimeout(() => { h.classList.remove('hit'); void h.offsetWidth; h.classList.add('hit'); float('-' + dmg, 'hurt', true); }, 220);
+  }
+
+  /* ---------- AKHIR BATTLE ---------- */
+  function endBattle(win, quit) {
+    if (!B) return;
+    clearInterval(B.tick);
+    const b = B; B = null;
+    const S = G.S;
+    const acc = b.firstTotal ? b.firstTry / b.firstTotal : 0;
+    const stars = win ? (acc >= .9 ? 3 : acc >= .7 ? 2 : 1) : 0;
+    let extra = [];
+    if (win && b.mode === 'stage') {
+      const s = b.stage, prev = S.cleared[s.id];
+      if (!prev) {
+        b.gotCoins += s.boss ? 300 : 80; b.gotExp += s.boss ? 200 : 60;
+        S.souv[s.souvenir.id] = G.today(); extra.push(`Oleh-oleh baru: <b>${G.esc(s.souvenir.name)}</b>`);
+        if (!s.boss) { G.learnPatterns(s.region.week, s.day); extra.push('Pola hari ini masuk jadwal ulangan (1, 3, 7, 14 hari).'); }
+        if (s.boss) { extra.push('Wilayah 1 selesai! Wilayah 2 akan dibuka di tahap berikutnya.'); G.unlockAch('boss_ura'); }
+      } else b.gotCoins = Math.round(b.gotCoins * .7);
+      S.cleared[s.id] = { stars: Math.max(stars, prev ? prev.stars : 0), times: (prev ? prev.times : 0) + 1, first: prev ? prev.first : G.today() };
+      if (stars === 3) G.unlockAch('stars3');
+      if (Object.keys(S.souv).length >= 7) G.unlockAch('souvenir7');
+    }
+    if (win && b.mode === 'revenge') b.gotCoins = Math.round(b.gotCoins * 1.5);
+    if (win) G.unlockAch('first_win');
+    S.coins += b.gotCoins;
+    const ups = G.gainExp(b.gotExp);
+    G.save();
+    if (ups) G.sfx('lvl'); else if (win) G.sfx('ok');
+    G.show('result');
+    const el = G.$('#result');
+    el.innerHTML = `<div class="resultcard ${win ? 'win' : 'lose'}">
+      <h2>${win ? (b.stage && b.stage.boss ? 'BOS KALAH! 勝利！' : '勝利！ Menang!') : quit ? 'Kamu mundur sejenak' : 'Kamu pingsan…'}</h2>
+      ${win ? `<div class="stars">${[1, 2, 3].map(i => `<span class="${i <= stars ? 'on' : ''}">★</span>`).join('')}</div>` : `<p>Tidak apa-apa! EXP, koin, dan catatan jawabanmu tetap tersimpan. Soal yang salah masuk Dungeon Balas Dendam.</p>`}
+      <div class="rewards">
+        <div><small>Benar</small><b>${b.correct}/${b.answered}</b></div>
+        <div><small>Combo terbaik</small><b>${b.maxCombo}</b></div>
+        <div><small>EXP</small><b>+${b.gotExp}</b></div>
+        <div><small>Koin</small><b>+${b.gotCoins}</b></div>
+      </div>
+      ${ups ? `<p class="lvup">LEVEL UP! Sekarang Lv ${S.lv}</p>` : ''}
+      ${b.defeated.length ? `<p>Masuk buku koleksi: ${[...new Set(b.defeated)].map(k => G.esc((W.monsters[k] || W.uniques[k]).name)).join(', ')}</p>` : ''}
+      ${extra.map(x => `<p>${x}</p>`).join('')}
+      <p class="today">Hari ini: ${S.day.answered} soal dijawab ${S.day.answered >= 10 ? '— target harian tercapai!' : `(target 10, kurang ${10 - S.day.answered})`}</p>
+      <div class="row"><button class="btn big" id="rMap">Kembali ke peta</button>${!win && b.retry ? '<button class="btn ghost big" id="rRetry">Coba lagi</button>' : ''}</div>
+    </div>`;
+    G.$('#rMap').onclick = () => G.go('map');
+    const rr = G.$('#rRetry'); if (rr) rr.onclick = () => b.retry();
+  }
+  G.inBattle = () => !!B;
+})();
+
+</script>
+<script>
+/* =========================================================
+   LAYAR: navigasi, peta, gulungan jurus, ulangan, dungeon,
+   gacha, rekan, toko, koleksi, misi, pengaturan.
+   ========================================================= */
+(function () {
+  const W = window.WORLD, C = window.N3, G = window.G;
+  let curRegion = 1;
+
+  /* ---------- dasar ---------- */
+  G.applyFuri = () => document.body.classList.toggle('nofuri', !G.S.set.furi);
+  G.show = (id) => {
+    document.querySelectorAll('.screen').forEach(s => s.hidden = s.id !== id);
+    document.body.dataset.screen = id;
+    document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.go === id));
+    topbar();
+  };
+  G.go = (id) => {
+    if (G.inBattle()) return;
+    G.sfx('tap');
+    const f = SCREENS[id]; G.show(id); if (f) f(G.$('#' + id));
+    G.$('#' + id).scrollTop = 0;
+  };
+  G.modalOpen = () => !G.$('#modal').hidden;
+  G.modal = (html, after) => {
+    const m = G.$('#modal'); m.hidden = false;
+    m.innerHTML = `<div class="mbox" role="dialog" aria-modal="true">${html}</div>`;
+    m.querySelectorAll('[data-close]').forEach(b => b.onclick = G.closeModal);
+    G.applyFuri(); after && after(m);
+  };
+  G.closeModal = () => { const m = G.$('#modal'); m.hidden = true; m.innerHTML = ''; };
+
+  function topbar() {
+    const S = G.S, st = G.streakState(), el = G.$('#top');
+    const need = G.expNeed(S.lv);
+    el.innerHTML = `
+      <div class="me"><div class="ava">${ART.sprite('hero', { costume: G.stats().costume, weapon: G.stats().weapon })}</div>
+        <div><b>${G.esc(S.name)}</b><span>Lv ${S.lv}</span><div class="bar xp"><i style="width:${S.exp / need * 100}%"></i></div></div></div>
+      <div class="pill" title="Target harian"><small>Hari ini</small><b>${Math.min(S.day.answered, 10)}/10</b><div class="bar day"><i style="width:${Math.min(1, S.day.answered / 10) * 100}%"></i></div></div>
+      <div class="pill" title="Streak"><small>Streak</small><b>${st.n} hari</b></div>
+      <div class="pill coin" title="Koin"><small>Koin</small><b>${S.coins}</b></div>
+      ${G.cloudOk ? '<div class="pill sync" title="Progres tersimpan di akun Claude"><small>Cloud</small><b>✓</b></div>' : ''}`;
+    const mc = G.missionsClaimable(); const badge = document.querySelector('.nav [data-go=missions] i');
+    if (badge) badge.textContent = mc ? mc : '';
+  }
+  G.topbar = topbar;
+
+  /* ---------- PETA ---------- */
+  function stageUnlocked(r, i) { return i === 0 ? (r.id === 1) : G.stageCleared(r.stages[i - 1].id); }
+  const NODE = [[8, 70], [22, 42], [36, 66], [50, 36], [64, 62], [78, 34], [91, 58]];
+
+  function map(el) {
+    const S = G.S, r = W.regions.find(x => x.id === curRegion);
+    const due = G.duePatterns().length, wrong = Object.keys(S.wrong).length;
+    let body;
+    if (r.stages) {
+      const path = NODE.map(([x, y], i) => `${i ? 'L' : 'M'}${x * 10} ${y * 4}`).join(' ');
+      body = `<div class="route">
+        <svg viewBox="0 0 1000 400" preserveAspectRatio="none" class="routebg" aria-hidden="true">
+          <path d="M0 300 C200 240 300 340 500 280 S800 220 1000 300 V400 H0Z" fill="#bfe3c8"/>
+          <path d="M0 340 C250 300 420 380 640 330 S900 300 1000 340 V400 H0Z" fill="#7cc4d6"/>
+          <path d="${path}" stroke="#fff" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="${path}" stroke="#d8b46a" stroke-width="5" stroke-dasharray="2 16" fill="none" stroke-linecap="round"/>
+        </svg>
+        ${r.stages.map((s, i) => {
+          const open = stageUnlocked(r, i), c = S.cleared[s.id];
+          return `<button class="node${s.boss ? ' boss' : ''}${c ? ' done' : ''}${open && !c ? ' next' : ''}" style="left:${NODE[i][0]}%;top:${NODE[i][1]}%" data-st="${s.id}" ${open ? '' : 'disabled'}>
+            <span class="dot">${s.boss ? '鬼' : s.day}</span><b>${G.esc(s.place)}</b>
+            <small>${c ? '★'.repeat(c.stars) + '☆'.repeat(3 - c.stars) : open ? (s.boss ? 'BOS' : 'Hari ' + s.day) : 'terkunci'}</small></button>`;
+        }).join('')}
+      </div>`;
+    } else {
+      body = `<div class="route locked">
+        <div class="lockmsg"><b>Wilayah ${r.id}: ${G.esc(r.name)} — terkunci</b>
+        <p>Akan dibuka di tahap berikutnya (materi Minggu ${r.week} buku).</p>
+        <p class="places">${r.places.map((p, i) => `<span>${i === 6 ? 'BOS ' : ''}${G.esc(p)}</span>`).join('')}</p>
+        <p class="mons">Monster: ${r.monsterNames.map(G.esc).join(', ')} · Bos: ${G.esc(r.bossName)}</p></div></div>`;
+    }
+    el.innerHTML = `
+      <div class="regions">${W.regions.map(x => `<button class="rtab${x.id === curRegion ? ' on' : ''}${x.open ? '' : ' lock'}" data-r="${x.id}" style="--rc:${x.color}">
+        <small>Wilayah ${x.id}</small><b>${G.esc(x.name)}</b></button>`).join('')}</div>
+      <div class="maphead"><h2>${G.esc(r.name)} <span>${G.esc(r.sub)}</span></h2>
+        <p>Perjalanan dari Okayama ke Fukuoka · 42 stage · 1 stage = 1 hari di buku</p></div>
+      ${body}
+      <div class="todaycards">
+        <button class="tcard" data-go2="review"><b>Kuil Ulangan</b><span>${due ? due + ' pola waktunya diulang hari ini' : 'Tidak ada pola yang jatuh tempo'}</span></button>
+        <button class="tcard red" data-go2="revenge"><b>Dungeon Balas Dendam</b><span>${wrong ? wrong + ' soal menunggu dibalas' : 'Belum ada soal yang salah'}</span></button>
+        <button class="tcard gold" data-go2="missions"><b>Misi Harian</b><span>${G.missionsClaimable() ? 'Ada hadiah yang bisa diambil!' : 'Jawab 10 soal untuk jaga streak'}</span></button>
+      </div>`;
+    el.querySelectorAll('.rtab').forEach(b => b.onclick = () => { curRegion = +b.dataset.r; G.sfx('tap'); map(el); });
+    el.querySelectorAll('.node').forEach(b => b.onclick = () => stageInfo(G.stageById(b.dataset.st)));
+    el.querySelectorAll('[data-go2]').forEach(b => b.onclick = () => G.go(b.dataset.go2));
+  }
+
+  function stageInfo(s) {
+    G.sfx('tap');
+    const r = s.region, c = G.S.cleared[s.id];
+    const mons = s.boss ? [...r.monsters, r.boss] : r.monsters;
+    G.modal(`<div class="stinfo">
+      <div class="stpic">${ART.scene(s)}<div class="stmon">${ART.sprite(W.monsters[s.boss ? r.boss : G.pick(r.monsters)].art)}</div></div>
+      <div><small>Wilayah ${r.id} · ${s.boss ? 'Stage BOS' : 'Hari ' + s.day} · Buku Minggu ${r.week} hari ${s.day}</small>
+      <h3>${G.esc(s.place)}</h3><p>${G.esc(s.story)}</p>
+      <p><b>Monster:</b> ${mons.map(k => G.esc(W.monsters[k].name)).join(', ')}</p>
+      <p><b>Oleh-oleh:</b> ${G.S.souv[s.souvenir.id] ? G.esc(s.souvenir.name) + ' (sudah didapat)' : 'menang untuk mendapatkannya'}</p>
+      ${c ? `<p><b>Rekor:</b> ${'★'.repeat(c.stars)} · dimainkan ${c.times}×</p>` : ''}
+      <div class="row"><button class="btn big" id="goScroll">Buka gulungan jurus</button><button class="btn ghost" data-close>Nanti</button></div></div></div>`,
+      m => m.querySelector('#goScroll').onclick = () => { G.closeModal(); scroll(s); });
+  }
+
+  /* ---------- GULUNGAN JURUS ---------- */
+  function scroll(s) {
+    const l = C.lessons[s.region.week + '-' + s.day];
+    G.show('scroll');
+    const el = G.$('#scroll');
+    let pats = l.patterns, summary = false;
+    if (l.review) { summary = true; pats = Object.values(C.patterns).filter(p => p.week === s.region.week); }
+    el.innerHTML = `<div class="scrollwrap">
+      <div class="rod"></div>
+      <div class="paper">
+        <small>巻物 · Gulungan Jurus · ${G.esc(l.pages)}</small>
+        <h2 lang="ja">${G.ruby(l.title)}</h2><p class="sub">${G.esc(l.titleId)}${summary ? ' — ringkasan semua jurus minggu ini' : ' · bacalah ± 2 menit'}</p>
+        <div class="${summary ? 'pats mini' : 'pats'}">${pats.map((p, i) => summary ? `
+          <div class="pat"><b lang="ja">${G.ruby(p.head)}</b><span>${G.esc(p.name)}</span><code lang="ja">${G.ruby(p.sambung)}</code></div>` : `
+          <div class="pat"><div class="phead"><em>${i + 1}</em><b lang="ja">${G.ruby(p.head)}</b><span>${G.esc(p.name)}</span></div>
+            <p><b>Arti:</b> ${G.ruby(p.arti)}</p>
+            <p><b>Cara sambung:</b> <code lang="ja">${G.ruby(p.sambung)}</code></p>
+            <p class="ex" lang="ja">${G.ruby(p.ex)}</p><p class="exid">${G.esc(p.exId)}</p></div>`).join('')}</div>
+        <div class="row"><button class="btn ghost" id="sFuri">Furigana: ${G.S.set.furi ? 'ON' : 'OFF'}</button>
+          <button class="btn big" id="sGo">Siap bertarung!</button></div>
+      </div><div class="rod"></div></div>`;
+    G.applyFuri();
+    G.S.day.scroll++; G.save();
+    el.querySelector('#sFuri').onclick = () => { G.S.set.furi = !G.S.set.furi; G.save(); scroll(s); };
+    el.querySelector('#sGo').onclick = () => roadEvent(s);
+  }
+
+  /* ---------- EVENT ACAK DI JALAN ---------- */
+  function roadEvent(s) {
+    const buff = {};
+    if (Math.random() > .3) return startStage(s, buff);
+    const ev = G.pick(W.events);
+    let extra = '';
+    if (ev.id === 'chest') { const r = Math.random(); if (r < .6) { const n = 30 + Math.floor(Math.random() * 60); G.S.coins += n; extra = `Isinya ${n} koin!`; } else { const it = G.pick(['onigiri', 'ocha', 'ticket']); G.S.items[it] = (G.S.items[it] || 0) + 1; extra = `Isinya: ${W.shop.items.find(x => x.id === it).name}!`; } }
+    if (ev.id === 'jizo') buff.atkMult = 1.2;
+    if (ev.id === 'onsen') buff.hpBonus = 30;
+    if (ev.id === 'cat') { const n = 15 + Math.floor(Math.random() * 20); G.S.coins += n; extra = `+${n} koin.`; }
+    G.save(); G.sfx('coin');
+    G.modal(`<div class="event">${ev.id === 'chest' ? ART.chest() : ''}<small>Event di jalan</small><h3>${G.esc(ev.name)}</h3><p>${G.esc(ev.text)} ${G.esc(extra)}</p>
+      <div class="row">${ev.id === 'merchant' ? '<button class="btn ghost" id="buyO">Beli Onigiri (25)</button>' : ''}<button class="btn big" id="evGo">Lanjut ke battle</button></div></div>`, m => {
+      const bo = m.querySelector('#buyO');
+      if (bo) bo.onclick = () => { if (G.S.coins >= 25) { G.S.coins -= 25; G.S.items.onigiri++; G.save(); G.toast('Onigiri +1'); topbar(); } else G.toast('Koin tidak cukup'); };
+      m.querySelector('#evGo').onclick = () => { G.closeModal(); startStage(s, buff); };
+    });
+  }
+
+  function startStage(s, buff) {
+    const r = s.region;
+    const dayQs = C.questions.filter(q => q.week === r.week && q.day === s.day);
+    let queue, enemies, reviewIds = [];
+    if (s.boss) {
+      const m1 = G.shuffle(dayQs.filter(q => q.type === 'choice')), m2 = G.shuffle(dayQs.filter(q => q.type === 'order')), m3 = dayQs.filter(q => q.type === 'text');
+      queue = [...m1, ...m2, ...m3];
+      enemies = [{ key: r.monsters[0], w: 2 }, { key: r.monsters[1], w: 2.5 }, { key: r.monsters[2], w: 2.5 }, { key: r.boss, w: 7 }];
+    } else {
+      queue = G.shuffle(dayQs);
+      const due = G.duePatterns().filter(pid => C.patterns[pid] && !(C.patterns[pid].week === r.week && C.patterns[pid].day === s.day));
+      const rev = G.questionsForPatterns(due, 3, dayQs.map(q => q.id));
+      reviewIds = rev.map(q => q.id);
+      queue = queue.concat(rev);
+      const a = G.shuffle(r.monsters);
+      enemies = [{ key: a[0], w: 1 }, { key: a[1], w: 1.4 }];
+      const uniq = ['mager', 'slime'].concat(Object.keys(G.S.wrong).length ? ['daruma'] : []);
+      if (Math.random() < .35) enemies[1] = { key: G.pick(uniq), unique: true, w: 1.4 };
+    }
+    const cfg = Object.assign({ mode: 'stage', stage: s, queue, enemies, reviewIds, retry: () => startStage(s, {}) }, buff);
+    G.startBattle(cfg);
+  }
+
+  /* ---------- KUIL ULANGAN (pengulangan berjarak) ---------- */
+  function review(el) {
+    const due = G.duePatterns(), learned = Object.keys(G.S.pat);
+    const fmt = id => { const p = C.patterns[id], s = G.S.pat[id]; return `<li><b lang="ja">${G.ruby(p.head)}</b> <span>${G.esc(p.name)}</span><small>${s.due ? (s.due <= G.today() ? 'hari ini' : 'jadwal ' + s.due) : 'dikuasai'} · tahap ${Math.min(s.step, 4)}/4</small></li>`; };
+    el.innerHTML = `<div class="panel">
+      <h2>Kuil Ulangan</h2>
+      <p>Pola yang sudah kamu pelajari muncul lagi setelah <b>1, 3, 7, dan 14 hari</b>. Jawab benar untuk naik tahap.</p>
+      ${due.length ? `<h3>Waktunya diulang (${due.length})</h3><ul class="plist">${due.map(fmt).join('')}</ul>
+        <button class="btn big" id="rvGo">Mulai ulangan (maks. 10 soal)</button>` :
+        `<p class="empty">${learned.length ? 'Tidak ada pola yang jatuh tempo hari ini. Hebat!' : 'Belum ada pola. Selesaikan stage pertama dulu.'}</p>
+        ${learned.length ? '<button class="btn" id="rvFree">Latihan bebas (10 soal acak)</button>' : ''}`}
+      ${learned.length ? `<h3>Semua pola (${learned.length})</h3><ul class="plist">${learned.map(fmt).join('')}</ul>` : ''}
+    </div>`;
+    G.applyFuri();
+    const go = (pids) => {
+      const qs = G.questionsForPatterns(pids, 10);
+      if (!qs.length) return G.toast('Belum ada soal yang terbuka.');
+      G.startBattle({ mode: 'review', stage: G.pick(G.allStages().filter(s => G.stageCleared(s.id))) || G.allStages()[0], queue: qs, reviewIds: qs.map(q => q.id),
+        enemies: [{ key: G.pick(['persik', 'onikecil', 'kappa']), w: 1 }] });
+    };
+    const a = el.querySelector('#rvGo'); if (a) a.onclick = () => go(due);
+    const b = el.querySelector('#rvFree'); if (b) b.onclick = () => go(learned);
+  }
+
+  /* ---------- DUNGEON BALAS DENDAM ---------- */
+  function revenge(el) {
+    const ids = Object.keys(G.S.wrong).filter(G.qById);
+    el.innerHTML = `<div class="panel dungeon">
+      <div class="dghost">${ART.sprite('ghost')}</div>
+      <h2>Dungeon Balas Dendam</h2>
+      <p>Soal yang pernah kamu jawab salah berkumpul di sini sebagai Hantu Penyesalan. Jawab benar <b>2 kali</b> untuk membalas dendam dan menghapusnya dari daftar. Koin ×1,5!</p>
+      ${ids.length ? `<p><b>${ids.length}</b> soal menunggu.</p><button class="btn big red" id="dgGo">Masuk dungeon (maks. 10 soal)</button>
+        <ul class="wlist">${ids.slice(0, 30).map(id => { const q = G.qById(id), w = G.S.wrong[id]; return `<li lang="ja">${G.ruby(q.type === 'order' ? q.pre + ' ＿＿ ' + q.post : q.type === 'text' ? '(teks) kotak ' + q.blank : q.q)}<small>salah ${w.n}× · dibalas ${w.av}/2 · ${G.esc(q.src)}</small></li>`; }).join('')}</ul>` :
+        '<p class="empty">Dungeon kosong. Belum ada soal yang salah — atau semuanya sudah kamu balas!</p>'}
+    </div>`;
+    G.applyFuri();
+    const b = el.querySelector('#dgGo');
+    if (b) b.onclick = () => {
+      const qs = G.shuffle(ids).slice(0, 10).map(G.qById);
+      G.startBattle({ mode: 'revenge', stage: { scene: 'night', sky: ['#1d1b3a', '#4a3f7a'] }, queue: qs, enemies: [{ key: 'kuyami', w: 1 }] });
+    };
+  }
+
+  /* ---------- GACHA ---------- */
+  function gacha(el) {
+    const S = G.S;
+    el.innerHTML = `<div class="panel gacha">
+      <div class="shrine"><div class="torii"></div><div class="bell">籤</div></div>
+      <h2>Kuil Gacha Rekan</h2>
+      <p>Koin hanya didapat dari bermain — tidak ada uang asli. Kartu dobel bisa digabung untuk naik level dan berevolusi.</p>
+      <div class="row">
+        <button class="btn big" id="g1">Tarik 1× <small>${W.gachaCost.one} koin</small></button>
+        <button class="btn big gold" id="g10">Tarik 10× <small>${W.gachaCost.ten} koin · min. 1 R</small></button>
+        <button class="btn" id="gT" ${S.items.ticket > 0 ? '' : 'disabled'}>Pakai tiket (${S.items.ticket || 0})</button>
+      </div>
+      <p class="rates">Peluang: ${Object.entries(W.rarity).map(([k, v]) => `<b style="color:${v.color}">${k}</b> ${v.rate}%`).join(' · ')}</p>
+      <div id="gOut" class="gout"></div></div>`;
+    const run = (n, cost, ticket) => {
+      if (ticket) { if (!(S.items.ticket > 0)) return; S.items.ticket--; }
+      else { if (S.coins < cost) return G.toast('Koin belum cukup. Ayo kalahkan monster!'); S.coins -= cost; }
+      const res = G.pull(n); topbar();
+      const best = res.some(c => c.rar === 'SSR') ? 'ssr' : 'gacha'; G.sfx(best);
+      const out = el.querySelector('#gOut');
+      out.innerHTML = res.map((c, i) => `<div class="gcard r${c.rar}" style="animation-delay:${i * .12}s">${ART.card(c)}<b>${G.esc(c.name)}</b><small>${c.isNew ? 'BARU!' : 'Dobel (+1 bahan gabung)'}</small></div>`).join('');
+      el.querySelector('#gT').disabled = !(S.items.ticket > 0); el.querySelector('#gT').textContent = `Pakai tiket (${S.items.ticket || 0})`;
+    };
+    el.querySelector('#g1').onclick = () => run(1, W.gachaCost.one);
+    el.querySelector('#g10').onclick = () => run(10, W.gachaCost.ten);
+    el.querySelector('#gT').onclick = () => run(1, 0, true);
+  }
+
+  /* ---------- REKAN (kartu) ---------- */
+  function cards(el) {
+    const S = G.S, p = G.partyPower();
+    el.innerHTML = `<div class="panel">
+      <h2>Rekan Seperjalanan</h2>
+      <p>Pasang sampai 3 kartu. Kekuatan tim: ${Object.entries(p).filter(([, v]) => v).map(([k, v]) => `${{ atk: 'Serangan', crit: 'Kritikal', hp: 'HP', heal: 'Pulih', time: 'Waktu', coin: 'Koin', exp: 'EXP', skill: 'Skill', shield: 'Perisai' }[k]} +${v}${['atk', 'crit', 'coin', 'exp'].includes(k) ? '%' : k === 'time' ? 's' : ''}`).join(', ') || 'belum ada'}</p>
+      <div class="party">${[0, 1, 2].map(i => { const id = S.party[i], c = id && G.cardById(id); return `<div class="pslot">${c ? ART.card(c, { evo: S.cards[id].evo }) + `<b>${G.esc(c.name)}</b>` : '<span>Kosong</span>'}</div>`; }).join('')}</div>
+      <div class="cgrid">${W.cards.map(c => { const o = S.cards[c.id]; return o ?
+        `<button class="ccard${S.party.includes(c.id) ? ' inparty' : ''}" data-c="${c.id}">${ART.card(c, { evo: o.evo })}<b>${G.esc(c.name)}</b><small>Lv ${o.lv}${o.evo ? ' ✦' : ''} · bahan ${o.n}</small></button>` :
+        `<div class="ccard unknown"><div class="cq">?</div><small>${c.rar}</small></div>`; }).join('')}</div></div>`;
+    el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => cardDetail(b.dataset.c, () => cards(el)));
+  }
+  function cardDetail(id, refresh) {
+    const S = G.S, c = G.cardById(id), o = S.cards[id];
+    const inP = S.party.includes(id), m = ((1 + .15 * (o.lv - 1)) * (o.evo ? 1.5 : 1)).toFixed(2);
+    G.modal(`<div class="cdetail">${ART.card(c, { evo: o.evo })}<div>
+      <small>${c.rar}${o.evo ? ' ✦ Evolusi' : ''}</small><h3>${G.esc(c.name)}${o.evo ? ' ✦' : ''}</h3>
+      <p>${G.esc(c.desc)} · kekuatan ×${m}</p><p>Level ${o.lv}/5 · bahan dobel: ${o.n}</p>
+      <div class="col">
+        <button class="btn" id="cdP">${inP ? 'Lepas dari tim' : 'Pasang di tim'}</button>
+        <button class="btn" id="cdM" ${o.n > 0 && o.lv < 5 ? '' : 'disabled'}>Gabung dobel → Level ${Math.min(5, o.lv + 1)}</button>
+        <button class="btn gold" id="cdE" ${o.lv >= 5 && o.n > 0 && !o.evo && S.coins >= 500 ? '' : 'disabled'}>Evolusi (Lv 5 + 1 dobel + 500 koin)</button>
+        <button class="btn ghost" data-close>Tutup</button></div></div></div>`, m => {
+      m.querySelector('#cdP').onclick = () => {
+        if (inP) S.party = S.party.filter(x => x !== id); else { if (S.party.length >= 3) return G.toast('Tim penuh (maks. 3). Lepas satu dulu.'); S.party.push(id); }
+        G.save(); G.closeModal(); refresh(); topbar();
+      };
+      m.querySelector('#cdM').onclick = () => { o.n--; o.lv++; G.sfx('lvl'); G.save(); G.closeModal(); refresh(); G.toast(`${c.name} naik ke Lv ${o.lv}!`); };
+      m.querySelector('#cdE').onclick = () => { o.n--; o.evo = 1; S.coins -= 500; G.unlockAch('evolve1'); G.sfx('ssr'); G.save(); G.closeModal(); refresh(); G.toast(`${c.name} berevolusi!`); };
+    });
+  }
+
+  /* ---------- TOKO ---------- */
+  let shopTab = 'weapons';
+  function shop(el) {
+    const S = G.S, list = W.shop[shopTab];
+    el.innerHTML = `<div class="panel">
+      <h2>Toko Pengembara</h2>
+      <div class="tabs">${[['weapons', 'Senjata'], ['costumes', 'Kostum'], ['items', 'Item']].map(([k, n]) => `<button class="${k === shopTab ? 'on' : ''}" data-t="${k}">${n}</button>`).join('')}</div>
+      <div class="shopgrid">${list.map(x => {
+        const owned = S.owned[x.id], eq = S.weapon === x.id || S.costume === x.id;
+        let pic = '';
+        if (shopTab === 'weapons') pic = ART.sprite('hero', { costume: G.stats().costume, weapon: x });
+        else if (shopTab === 'costumes') pic = ART.sprite('hero', { costume: x, weapon: G.stats().weapon });
+        else pic = `<div class="itemglyph">${{ onigiri: '飯', ocha: '茶', omamori: '守', ticket: '券' }[x.id]}</div>`;
+        const btn = shopTab === 'items' ? `<button class="btn" data-buy="${x.id}">Beli · ${x.price}</button><small>Punya: ${S.items[x.id] || 0}</small>`
+          : eq ? '<button class="btn" disabled>Dipakai</button>' : owned ? `<button class="btn" data-eq="${x.id}">Pakai</button>` : `<button class="btn" data-buy="${x.id}">Beli · ${x.price}</button>`;
+        return `<div class="sitem">${pic}<b>${G.esc(x.name)}</b><p>${G.esc(x.desc)}</p>${btn}</div>`;
+      }).join('')}</div></div>`;
+    el.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { shopTab = b.dataset.t; shop(el); });
+    el.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
+      const x = list.find(i => i.id === b.dataset.buy);
+      if (S.coins < x.price) return G.toast('Koin belum cukup');
+      S.coins -= x.price; G.sfx('coin');
+      if (shopTab === 'items') S.items[x.id] = (S.items[x.id] || 0) + 1;
+      else { S.owned[x.id] = 1; if (shopTab === 'weapons') S.weapon = x.id; else S.costume = x.id; }
+      G.save(); shop(el); topbar(); G.toast(`${x.name} dibeli!`);
+    });
+    el.querySelectorAll('[data-eq]').forEach(b => b.onclick = () => {
+      if (shopTab === 'weapons') S.weapon = b.dataset.eq; else S.costume = b.dataset.eq; G.save(); shop(el); topbar();
+    });
+  }
+
+  /* ---------- KOLEKSI ---------- */
+  let colTab = 'mons';
+  function collection(el) {
+    const S = G.S;
+    let body = '';
+    if (colTab === 'mons') {
+      const entries = [];
+      W.regions.forEach(r => {
+        if (r.stages) [...r.monsters, r.boss].forEach(k => entries.push({ k, def: W.monsters[k], r: r.id }));
+        else [...r.monsterNames, r.bossName].forEach(n => entries.push({ name: n, r: r.id }));
+      });
+      Object.keys(W.uniques).forEach(k => entries.push({ k, def: W.uniques[k], r: 'unik' }));
+      entries.push({ k: 'kuyami', def: W.monsters.kuyami, r: 'dungeon' });
+      body = `<div class="mgrid">${entries.map(e => {
+        const n = e.k && S.mons[e.k];
+        if (!n) return `<div class="mcard unknown"><div class="sil">${e.def ? ART.sprite(e.def.art) : '<div class="cq">?</div>'}</div><b>???</b><small>Wilayah ${e.r}</small></div>`;
+        const t = e.def.taunts[0];
+        return `<div class="mcard">${ART.sprite(e.def.art)}<b>${G.esc(e.def.name)}</b><small>Dikalahkan ${n}×</small><p lang="ja">${G.esc(t[0])}</p><p class="tr">${G.esc(t[1])}</p>${e.def.ability ? `<p class="ab">${G.esc(e.def.ability)}</p>` : ''}</div>`;
+      }).join('')}</div>`;
+    } else if (colTab === 'souv') {
+      body = `<div class="sgrid">${G.allStages().map(s => S.souv[s.souvenir.id] ?
+        `<div class="souv"><div class="sglyph">${G.esc(s.place.slice(0, 2))}</div><b>${G.esc(s.souvenir.name)}</b><small>${G.esc(s.place)}</small><p>${G.esc(s.souvenir.desc)}</p></div>` :
+        `<div class="souv unknown"><div class="sglyph">?</div><b>???</b><small>${G.esc(s.place)}</small></div>`).join('')}
+        ${W.regions.filter(r => !r.stages).flatMap(r => r.places).map(p => `<div class="souv unknown"><div class="sglyph">?</div><b>???</b><small>${G.esc(p)}</small></div>`).join('')}</div>`;
+    } else {
+      body = `<ul class="alist">${W.achievements.map(a => `<li class="${S.ach[a.id] ? 'got' : ''}"><b>${G.esc(a.name)}</b><span>${G.esc(a.desc)}</span><small>${S.ach[a.id] ? 'Didapat ' + S.ach[a.id] : '+' + a.reward + ' koin'}</small></li>`).join('')}</ul>`;
+    }
+    el.innerHTML = `<div class="panel"><h2>Buku Koleksi</h2>
+      <div class="tabs">${[['mons', 'Monster'], ['souv', 'Oleh-oleh'], ['ach', 'Achievement']].map(([k, n]) => `<button class="${k === colTab ? 'on' : ''}" data-t="${k}">${n}</button>`).join('')}</div>${body}</div>`;
+    el.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { colTab = b.dataset.t; collection(el); });
+  }
+
+  /* ---------- MISI & LOGIN ---------- */
+  function missions(el) {
+    const S = G.S, st = G.streakState();
+    const all = W.missions.every(m => S.day.claimed[m.id]);
+    el.innerHTML = `<div class="panel">
+      <h2>Misi Harian</h2>
+      <div class="streakbox"><div><small>Streak sekarang</small><b>${st.n} hari</b></div><div><small>Terbaik</small><b>${S.streak.best} hari</b></div>
+        <p>Cukup <b>10 soal sehari</b> untuk menjaga streak. Bolos 1 hari tetap aman, dan progresmu (level, kartu, stage) tidak pernah hilang. Omamori menjaga streak kalau bolos 2 hari. Omamori: ${S.items.omamori || 0}</p></div>
+      <ul class="mlist">${W.missions.map(m => { const p = Math.min(m.goal, G.missionProgress(m)), done = p >= m.goal, cl = S.day.claimed[m.id];
+        return `<li><div><b>${G.esc(m.name)}</b><div class="bar"><i style="width:${p / m.goal * 100}%"></i></div><small>${p}/${m.goal}</small></div>
+        <button class="btn${done && !cl ? ' gold' : ''}" data-m="${m.id}" ${done && !cl ? '' : 'disabled'}>${cl ? 'Diambil' : '+' + m.reward}</button></li>`; }).join('')}
+        <li><div><b>Bonus semua misi selesai</b></div><button class="btn${all && !S.day.bonus ? ' gold' : ''}" id="mB" ${all && !S.day.bonus ? '' : 'disabled'}>${S.day.bonus ? 'Diambil' : '+' + W.missionBonus}</button></li></ul>
+      <h3>Hadiah login 7 hari</h3>
+      <div class="login">${W.loginRewards.map((r, i) => { const cyc = (S.login.idx - 1) % 7, got = i <= cyc && S.login.idx > 0;
+        return `<div class="lday${got ? ' got' : ''}"><small>Hari ${i + 1}</small><b>${r.coins ? r.coins + ' koin' : W.shop.items.find(x => x.id === r.item).name + ' ×' + r.n}</b></div>`; }).join('')}</div>
+    </div>`;
+    el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+      const m = W.missions.find(x => x.id === b.dataset.m); S.day.claimed[m.id] = true; S.coins += m.reward; G.sfx('coin'); G.save(); missions(el); topbar();
+    });
+    el.querySelector('#mB').onclick = () => { S.day.bonus = true; S.coins += W.missionBonus; G.sfx('coin'); G.save(); missions(el); topbar(); };
+  }
+
+  /* ---------- PENGATURAN, CADANGAN, SOAL DITANDAI ---------- */
+  function settings(el) {
+    const S = G.S, fl = Object.keys(S.flagged);
+    el.innerHTML = `<div class="panel">
+      <h2>Pengaturan</h2>
+      <label class="field">Nama pengembara <input id="stName" maxlength="16" value="${G.esc(S.name)}"></label>
+      <div class="row"><button class="btn" id="stFuri">Furigana: ${S.set.furi ? 'ON' : 'OFF'}</button><button class="btn" id="stSnd">Suara: ${S.set.sound ? 'ON' : 'OFF'}</button></div>
+      <h3>Cadangan progres</h3>
+      <p>Progres tersimpan otomatis di perangkat ini${G.cloudOk ? ' dan di akun Claude-mu' : ''}. Untuk jaga-jaga, simpan kode cadangan.</p>
+      <div class="row"><button class="btn" id="stExp">Ekspor (salin kode)</button><button class="btn" id="stDl">Unduh file cadangan</button><button class="btn" id="stImp">Impor</button></div>
+      <h3>Soal yang kamu tandai (${fl.length})</h3>
+      ${fl.length ? `<ul class="wlist">${fl.map(id => { const q = G.qById(id), f = S.flagged[id]; return `<li><b>${G.esc(q ? q.src : id)}</b> <small>${G.esc(f.date)}</small><p>${G.esc(f.note || '(tanpa catatan)')}</p><button class="btn ghost small" data-unf="${id}">Hapus tanda</button></li>`; }).join('')}</ul>
+        <button class="btn" id="stFl">Salin daftar untuk dikirim ke Claude</button>` : '<p class="empty">Belum ada. Tombol "Soal ini salah?" muncul setelah kamu menjawab.</p>'}
+      <h3>Tentang materi</h3>
+      <p>Soal dan kunci jawaban diambil dari buku <i>Nihongo Sō-Matome N3 Bunpō</i> (Minggu 1, hlm. 13–28; kunci 別冊 hlm. 1). Penjelasan bahasa Indonesia ditulis berdasarkan catatan buku. Tahap 1 berisi Minggu 1 saja; minggu lain menyusul.</p>
+      <h3>Zona bahaya</h3><button class="btn ghost red" id="stReset">Mulai dari awal</button>
+    </div>`;
+    el.querySelector('#stName').onchange = e => { S.name = e.target.value.trim() || 'Pengembara'; G.save(); topbar(); };
+    el.querySelector('#stFuri').onclick = () => { S.set.furi = !S.set.furi; G.applyFuri(); G.save(); settings(el); };
+    el.querySelector('#stSnd').onclick = () => { S.set.sound = !S.set.sound; G.save(); settings(el); };
+    el.querySelector('#stExp').onclick = () => {
+      const code = G.exportCode();
+      G.modal(`<h3>Kode cadangan</h3><p>Salin dan simpan di catatan/LINE/email untukmu sendiri.</p><textarea readonly class="code">${G.esc(code)}</textarea>
+        <div class="row"><button class="btn" id="cp">Salin</button><button class="btn ghost" data-close>Tutup</button></div>`, m => {
+        m.querySelector('#cp').onclick = async () => { try { await navigator.clipboard.writeText(code); G.toast('Tersalin!'); } catch (e) { m.querySelector('textarea').select(); G.toast('Tekan lama lalu Salin'); } };
+      });
+    };
+    el.querySelector('#stDl').onclick = async () => {
+      const data = JSON.stringify(G.S), name = 'cadangan-n3-rpg-' + G.today() + '.json';
+      try {
+        const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+        if (dl) { await dl.save({ filename: name, data }); return; }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = name; a.click();
+      } catch (e) { G.toast('Unduhan tidak bisa di sini. Pakai Ekspor (salin kode).'); }
+    };
+    el.querySelector('#stImp').onclick = () => G.modal(`<h3>Impor cadangan</h3><p>Tempel kode cadangan, atau pilih file cadangan. Progres sekarang akan diganti.</p>
+      <textarea class="code" id="imT" placeholder="Tempel kode di sini"></textarea><input type="file" id="imF" accept=".json,.txt">
+      <div class="row"><button class="btn" id="imGo">Impor</button><button class="btn ghost" data-close>Batal</button></div>`, m => {
+      m.querySelector('#imF').onchange = async e => { const f = e.target.files[0]; if (f) m.querySelector('#imT').value = await f.text(); };
+      m.querySelector('#imGo').onclick = () => {
+        try { G.importCode(m.querySelector('#imT').value); G.closeModal(); G.toast('Progres berhasil dimuat!'); G.go('map'); }
+        catch (e) { G.toast('Kode tidak valid'); }
+      };
+    });
+    el.querySelectorAll('[data-unf]').forEach(b => b.onclick = () => { delete S.flagged[b.dataset.unf]; G.save(); settings(el); });
+    const fb = el.querySelector('#stFl');
+    if (fb) fb.onclick = async () => {
+      const txt = fl.map(id => { const q = G.qById(id); return `- ${q ? q.src : id} (${id}): ${S.flagged[id].note || 'tanpa catatan'}`; }).join('\n');
+      try { await navigator.clipboard.writeText('Soal yang aku tandai:\n' + txt); G.toast('Tersalin!'); } catch (e) { G.modal(`<textarea class="code">${G.esc(txt)}</textarea><button class="btn" data-close>Tutup</button>`); }
+    };
+    el.querySelector('#stReset').onclick = () => G.modal(`<h3>Mulai dari awal?</h3><p>Semua progres di perangkat ini akan dihapus. Simpan kode cadangan dulu kalau ragu.</p>
+      <div class="row"><button class="btn ghost" data-close>Batal</button><button class="btn red" id="rsGo">Hapus semua</button></div>`, m => {
+      m.querySelector('#rsGo').onclick = () => { G.S = G.fresh(); G.save(); G.closeModal(); G.go('map'); };
+    });
+  }
+
+  G.flagDialog = (q, done) => {
+    G.modal(`<h3>Soal ini salah?</h3><p>Tandai soal <b>${G.esc(q.src)}</b> untuk diperiksa ulang. Tulis apa yang aneh (boleh kosong).</p>
+      <textarea class="code" id="flN" placeholder="Contoh: kuncinya beda dengan buku / ada typo"></textarea>
+      <div class="row"><button class="btn" id="flGo">Tandai</button><button class="btn ghost" data-close>Batal</button></div>`, m => {
+      m.querySelector('#flGo').onclick = () => { G.S.flagged[q.id] = { date: G.today(), note: m.querySelector('#flN').value.trim() }; G.save(); G.closeModal(); G.toast('Ditandai. Lihat daftarnya di Pengaturan.'); done && done(); };
+    });
+  };
+
+  const SCREENS = { map, review, revenge, gacha, cards, shop, collection, missions, settings };
+
+  /* ---------- MULAI ---------- */
+  G.boot = () => {
+    G.load();
+    G.rollDay();
+    G.applyFuri();
+    document.querySelectorAll('.nav button').forEach(b => b.onclick = () => G.go(b.dataset.go));
+    G.go('map');
+    const r = G.claimLogin();
+    const intro = !G.S.seenIntro;
+    if (intro) {
+      G.S.seenIntro = true; G.save();
+      G.modal(`<div class="intro">${ART.sprite('hero', { costume: G.stats().costume, weapon: G.stats().weapon })}<div>
+        <h3>Selamat datang, pengembara!</h3>
+        <p>Kamu akan berjalan kaki dari <b>Okayama</b> sampai <b>Fukuoka</b>. Monster dan bos di jalan hanya bisa dikalahkan dengan tata bahasa N3.</p>
+        <p>Setiap stage = 1 hari di buku. Baca <b>gulungan jurus</b> (± 2 menit), lalu bertarung. Cukup <b>10 soal sehari</b> untuk menjaga streak.</p>
+        ${r ? `<p class="gift">Hadiah login hari ini: <b>${r.coins ? r.coins + ' koin' : W.shop.items.find(x => x.id === r.item).name + ' ×' + r.n}</b></p>` : ''}
+        <button class="btn big" data-close>Ayo berangkat!</button></div></div>`);
+    } else if (r) {
+      G.sfx('coin');
+      G.modal(`<div class="intro"><div><h3>Hadiah login hari ke-${((G.S.login.idx - 1) % 7) + 1}</h3>
+        <p class="gift"><b>${r.coins ? r.coins + ' koin' : W.shop.items.find(x => x.id === r.item).name + ' ×' + r.n}</b></p>
+        <p>Streak: ${G.streakState().n} hari. ${G.duePatterns().length ? `Ada ${G.duePatterns().length} pola yang waktunya diulang di Kuil Ulangan.` : 'Lanjutkan perjalananmu!'}</p>
+        <button class="btn big" data-close>Siap!</button></div></div>`);
+    }
+    topbar();
+    G.initCloud(() => { G.rollDay(); G.applyFuri(); if (!G.inBattle()) G.go(document.body.dataset.screen && SCREENS[document.body.dataset.screen] ? document.body.dataset.screen : 'map'); G.toast('Progres dimuat dari akun Claude'); })
+      .then(() => topbar());
+    /* hari berganti saat tab tetap terbuka */
+    setInterval(() => { if (G.S.day.date !== G.today()) { G.rollDay(); G.claimLogin(); topbar(); } }, 60000);
+  };
+})();
+
+</script>
+<script>G.boot();</script>
+</body>
+</html>
